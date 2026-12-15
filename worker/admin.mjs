@@ -36,6 +36,8 @@ function landing(targets, operations) {
   const rows = operations.map((event) => `<article>
 <strong>${escape(actions[event.action])} · ${escape(event.binding)}</strong>
 <p>${escape(event.status)} · ${escape(event.at)} · ${escape(event.actor)}</p>
+<p>Operation ID <code>${escape(event.id)}</code></p>
+${event.unresolved && event.before?.version ? `<p>Reviewed Worker version <code>${escape(event.before.version)}</code></p>` : ""}
 ${event.version ? `<p>Worker version ${escape(event.version)}</p>` : ""}
 ${event.message ? `<p>${escape(event.message)}</p>` : ""}
 ${event.unresolved ? `<form method="post" action="/reconcile">
@@ -140,7 +142,7 @@ export class VaultState {
           (current.exists && current.version === expected.version &&
            this.provider.fullyActive(current.active, expected.version) &&
            JSON.stringify(current.applications) === JSON.stringify(expected.applications)) ? "Verified" : "Drift detected";
-        if (current.exists) credentials.push({
+        if (current.exists || recent) credentials.push({
           binding: target.binding, worker: target.name, applications: current.applications,
           version: current.version, status,
         });

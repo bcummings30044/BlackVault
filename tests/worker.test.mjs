@@ -154,3 +154,52 @@ test("provider rejects redirects without forwarding credentials", async () => {
   await assert.rejects(provider.verifyHealth(app.health), /health check failed/);
   assert.deepEqual(calls, ["manual", "manual"]);
 });
+
+test("a pending Create remains visible and a fully deployed untagged version cannot reconcile it", async () => {
+  const store = storage();
+  const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
+  const operation = "773a8dda-ec47-452a-a5eb-89f2a2f0ffcb";
+  const at = "2026-12-15T22:00:00Z";
+  const before = { ...state, exists: false };
+  const stored = {
+    id: operation, action: "create", binding: target.binding, actor: "operator@example.test",
+    at, before, registration: JSON.stringify(target), status: "Applied · verification pending", unresolved: true,
+  };
+  await vault.saveEvent(stored);
+
+  const calls = [];
+  let bindingVisible = false;
+  vault.provider = new Cloudflare({ CF_ACCOUNT_ID: account, CF_WORKERS_TOKEN: "mock", CF_ACCESS_TOKEN: "mock" },
+    async (address, options) => {
+      const path = new URL(address).pathname;
+      calls.push({ path, method: options.method });
+      const result = path.endsWith("/secrets")
+        ? (bindingVisible ? [{ name: target.binding, type: "secret_text" }] : [])
+        : path.endsWith("/latest") ? { id: verified, annotations: {} }
+          : path.endsWith("/deployments") ? { deployments: [{ versions: [{ version_id: verified, percentage: 100 }] }] }
+            : { policies: [] };
+      return Response.json({ success: true, result });
+    });
+
+  const snapshot = await (await vault.fetch(new Request("https://vault.example.test/metadata"))).json();
+  assert.equal(snapshot.credentials[0].status, stored.status);
+  assert.equal(snapshot.activity[0].id, operation);
+  assert.doesNotMatch(JSON.stringify(snapshot), /operator@example.test/);
+
+  const root = await vault.fetch(new Request("https://vault.example.test/", {
+    headers: { "Black-Vault-Operator": "operator@example.test" },
+  }));
+  assert.match(await root.text(), new RegExp(`Operation ID <code>${operation}</code>`));
+
+  bindingVisible = true;
+  const reconciliation = await vault.fetch(new Request("https://vault.example.test/reconcile", {
+    method: "POST", body: new URLSearchParams({ id: operation }),
+    headers: { "Black-Vault-Operator": "operator@example.test" },
+  }));
+  assert.equal(reconciliation.status, 502);
+  assert.match(await reconciliation.text(), /has no matching operation tag/);
+  assert.equal(await store.get(`pending:${target.binding}`), `event:${at}:${operation}`);
+  assert.equal(await store.get(`verified:${target.binding}`), undefined);
+  assert.equal(calls.some(({ method }) => method !== "GET"), false);
+  assert.equal(calls.some(({ path }) => path === "/health"), false);
+});

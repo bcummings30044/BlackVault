@@ -143,8 +143,13 @@ export class Cloudflare {
 
   async taggedVersion(target, operation, before) {
     const latest = await this.latest(target);
-    if (latest.annotations?.["workers/tag"] !== operation || latest.id === before.version) {
-      throw new OperationError("Cloudflare did not identify the version created by this operation.");
+    if (latest.id === before.version) {
+      throw new OperationError("The latest Worker version still matches the reviewed version.");
+    }
+    if (latest.annotations?.["workers/tag"] !== operation) {
+      throw new OperationError(
+        `Cloudflare did not identify the version created by this operation. Observed version ${latest.id} has no matching operation tag.`
+      );
     }
     return latest.id;
   }

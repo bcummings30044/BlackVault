@@ -27,3 +27,9 @@
 - `node tests/deploy-staging.test.mjs` passed two fixture tests covering discovery of the registered staging target and audiences, configuration without an assignment test app, and rejection of the dashboard token as an assignment target. The deployment helper still requires a live run on the trusted workstation.
 
 - `node tests/deploy-staging.test.mjs` passed three fixture tests after adding explicit operator selection. The new case covers a policy with multiple eligible addresses, refusal of an unlisted address and a Worker allowlist containing only the chosen operator.
+
+## Ubuntu1 pending Create diagnostics
+
+- `python3 -B -m unittest discover -s tests -v` passed five tests. The dashboard fixture retained a pending Create and its operation ID across a failed metadata refresh.
+- `node --test tests/*.test.mjs` passed the three JavaScript test files. The new Worker case verified that a fully deployed version without the matching tag leaves the pending operation unresolved and sends only read requests. Only synthetic provider responses were used.
+- The dashboard module syntax check, specification checker and Git whitespace check passed. Live Cloudflare writes and live reconciliation were **NOT RUN**. The existing pending operation remains available for authorized read-only attribution review.

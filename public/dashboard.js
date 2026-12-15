@@ -48,7 +48,7 @@ function render() {
     const entry = document.createElement("li");
     const assignment = item.application ? " → " + item.application : "";
     entry.textContent = actionNames[item.action] + " " + item.binding + assignment + " · " +
-      item.status + " · " + formatTime(item.at);
+      item.status + " · " + formatTime(item.at) + (item.id ? " · Operation " + item.id : "");
     return entry;
   });
   if (entries.length === 0) {

@@ -39,7 +39,10 @@ class Metadata:
             activity_fields = ("action", "binding", "application", "status", "version", "at")
             self.snapshot = {
                 "credentials": [{field: row[field] for field in credential_fields} for row in body["credentials"]],
-                "activity": [{field: row[field] for field in activity_fields} for row in body["activity"]],
+                "activity": [
+                    {**{field: row[field] for field in activity_fields}, "id": row.get("id")}
+                    for row in body["activity"]
+                ],
                 "checkedAt": body.get("checkedAt"), "stale": body.get("stale", True),
             }
         except (OSError, ValueError, TypeError, KeyError):
