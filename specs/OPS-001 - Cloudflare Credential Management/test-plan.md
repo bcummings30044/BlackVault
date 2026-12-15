@@ -23,3 +23,5 @@
 
 - The disposable target was deployed as Worker version `10dd1350-1bbe-4f9d-a78b-7290588cb07a`. The unauthenticated `GET /health` returned HTTP 403. The operator reported HTTP 503 with the staged verification service token before the test binding was created.
 - `node tests/staging-access.test.mjs` passed two fixture tests covering repair and idempotent re-execution, and refusal to overwrite ambiguous or unexpected Access applications. The helper's live configuration run is pending on the trusted workstation.
+
+- `node tests/deploy-staging.test.mjs` passed two fixture tests covering discovery of the registered staging target and audiences, configuration without an assignment test app, and rejection of the dashboard token as an assignment target. The deployment helper still requires a live run on the trusted workstation.

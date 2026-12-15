@@ -64,6 +64,41 @@ From the workstation's local repository clone in PowerShell, supply the account 
 
 The helper uses the existing policies named **Black Vault Staging Operator** and **Black Vault Staging Metadata Endpoint**. The existing admin application is named `blackvault-admin-staging`. The metadata application is matched by its destination or named `blackvault-metadata-staging` when created.
 
+## Automate the admin Worker deployment
+
+Once Access is configured and the disposable target is reachable, run the deployment helper from the Windows workstation. It reads the three Access applications, finds the target Worker ID and prepares the admin configuration. Wrangler uses the workstation's existing login to deploy the admin Worker. Wrangler receives runtime secrets through standard input. The helper saves only the non-secret build configuration in its temporary directory.
+
+The command prompts for the scoped **Access: Apps and Policies Edit** token, a separate **Workers Editor** API token scoped to the staging target Worker, and the **Black Vault Staging Health** service token. The optional staging application service token is used only for assignment acceptance. Its UUID is different from the Client ID.
+
+```powershell
+& {
+    function Read-Hidden([string]$Prompt) {
+        [pscredential]::new('cloudflare', (Read-Host $Prompt -AsSecureString)).GetNetworkCredential().Password
+    }
+    $settings = @{
+        account = Read-Host 'Cloudflare account ID'
+        adminHost = Read-Host 'Black Vault admin staging hostname'
+        targetHost = Read-Host 'Black Vault target staging hostname'
+        accessToken = Read-Hidden 'Cloudflare Access API token'
+        workersToken = Read-Hidden 'Cloudflare staging Worker API token'
+        health = @{
+            id = Read-Host 'Staging Health Client ID'
+            secret = Read-Hidden 'Staging Health Client Secret'
+        }
+    }
+    $settings.applicationTokenId = Read-Host 'Test application service token UUID (optional for first deployment)'
+    if ($settings.applicationTokenId) {
+        $settings.application = @{
+            id = Read-Host 'Test application Client ID'
+            secret = Read-Hidden 'Test application Client Secret'
+        }
+    }
+    $settings | ConvertTo-Json -Depth 4 -Compress | node .\tools\deploy-staging.mjs
+}
+```
+
+After deploy, attach the admin staging hostname as a custom domain on the `black-vault-staging` Worker. Keep the existing Access protections in place. Register a distinct test application token before running assignment acceptance.
+
 ## Acceptance on the disposable integration
 
 - Confirm a browser without an operator session is denied. Confirm a metadata service token receives only `/metadata` and cannot access or submit the operator forms.

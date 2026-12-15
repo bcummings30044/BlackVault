@@ -110,7 +110,7 @@ export async function configure(api, hostname) {
   return { admin: updatedAdmin.aud, metadata: updatedMetadata.aud };
 }
 
-function cloudflare(id, token) {
+export function cloudflare(id, token) {
   async function envelope(path, method = "GET", body) {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${id}${path}`, {
       method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
