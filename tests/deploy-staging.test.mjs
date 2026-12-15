@@ -48,3 +48,24 @@ test("accepts staging before assignment setup and rejects reusing the dashboard 
     /dedicated target policies/
   );
 });
+
+test("a multi-email Access policy requires an explicit matching operator and authorizes only that address", async () => {
+  const withMultipleEmails = {
+    ...access,
+    request: async (path) => path.endsWith(operatorPolicy) ? {
+      include: [
+        { email: { email: "operator@example.test" } },
+        { email: { email: "another@example.test" } },
+      ],
+    } : access.request(path),
+  };
+  const settings = { account, adminHost, targetHost };
+  await assert.rejects(buildStagingConfiguration(withMultipleEmails, workers, settings), /Supply operatorEmail/);
+  await assert.rejects(buildStagingConfiguration(withMultipleEmails, workers, {
+    ...settings, operatorEmail: "unknown@example.test",
+  }), /must match an explicit Email Include rule/);
+  const config = await buildStagingConfiguration(withMultipleEmails, workers, {
+    ...settings, operatorEmail: " Operator@Example.Test ",
+  });
+  assert.equal(config.vars.OPERATOR_EMAILS, "operator@example.test");
+});

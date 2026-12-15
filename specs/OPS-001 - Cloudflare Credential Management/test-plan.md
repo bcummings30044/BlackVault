@@ -25,3 +25,5 @@
 - `node tests/staging-access.test.mjs` passed two fixture tests covering repair and idempotent re-execution, and refusal to overwrite ambiguous or unexpected Access applications. The helper's live configuration run is pending on the trusted workstation.
 
 - `node tests/deploy-staging.test.mjs` passed two fixture tests covering discovery of the registered staging target and audiences, configuration without an assignment test app, and rejection of the dashboard token as an assignment target. The deployment helper still requires a live run on the trusted workstation.
+
+- `node tests/deploy-staging.test.mjs` passed three fixture tests after adding explicit operator selection. The new case covers a policy with multiple eligible addresses, refusal of an unlisted address and a Worker allowlist containing only the chosen operator.

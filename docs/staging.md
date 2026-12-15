@@ -68,7 +68,7 @@ The helper uses the existing policies named **Black Vault Staging Operator** and
 
 Once Access is configured and the disposable target is reachable, run the deployment helper from the Windows workstation. It reads the three Access applications, finds the target Worker ID and prepares the admin configuration. Wrangler uses the workstation's existing login to deploy the admin Worker. Wrangler receives runtime secrets through standard input. The helper saves only the non-secret build configuration in its temporary directory.
 
-The command prompts for the scoped **Access: Apps and Policies Edit** token, a separate **Workers Editor** API token scoped to the staging target Worker, and the **Black Vault Staging Health** service token. The optional staging application service token is used only for assignment acceptance. Its UUID is different from the Client ID.
+The command prompts for the operator email from an explicit Include rule on the admin Access policy and the scoped **Access: Apps and Policies Edit** token, a separate **Workers Editor** API token scoped to the staging target Worker, and the **Black Vault Staging Health** service token. The optional staging application service token is used only for assignment acceptance. Its UUID is different from the Client ID.
 
 ```powershell
 & {
@@ -79,6 +79,7 @@ The command prompts for the scoped **Access: Apps and Policies Edit** token, a s
         account = Read-Host 'Cloudflare account ID'
         adminHost = Read-Host 'Black Vault admin staging hostname'
         targetHost = Read-Host 'Black Vault target staging hostname'
+        operatorEmail = Read-Host 'Cloudflare Access operator email'
         accessToken = Read-Hidden 'Cloudflare Access API token'
         workersToken = Read-Hidden 'Cloudflare staging Worker API token'
         health = @{

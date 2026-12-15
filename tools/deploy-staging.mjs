@@ -37,6 +37,22 @@ function onePolicy(app, action) {
   return policy;
 }
 
+function operatorEmail(policy, requested) {
+  const emails = new Set((policy.include ?? []).flatMap((rule) => {
+    const email = rule.email?.email?.trim().toLowerCase();
+    return email && /^[^\s,@]+@[^\s,@]+$/.test(email) ? [email] : [];
+  }));
+  const email = typeof requested === "string" ? requested.trim().toLowerCase() : "";
+  if (email) {
+    if (emails.has(email)) return email;
+    throw new Error("The requested operator email must match an explicit Email Include rule on the staging Access policy.");
+  }
+  if (emails.size !== 1) {
+    throw new Error("Supply operatorEmail for the one operator you want Black Vault to authorize.");
+  }
+  return emails.values().next().value;
+}
+
 export async function buildStagingConfiguration(access, workers, settings) {
   const { account, adminHost, targetHost, applicationTokenId } = settings;
   const stagingZone = adminHost?.match(/^blackvault-admin-staging\.([a-z0-9.-]+)$/i)?.[1];
@@ -61,7 +77,7 @@ export async function buildStagingConfiguration(access, workers, settings) {
   const [operatorRule, metadataRule, targetRule] = await Promise.all(
     [operatorPolicy.id, metadataPolicy.id, targetPolicy.id].map((key) => access.request(`/access/policies/${key}`))
   );
-  const operator = exact(operatorRule.include ?? [], "operator Include rule").email?.email;
+  const operator = operatorEmail(operatorRule, settings.operatorEmail);
   const metadataTokenId = exact(metadataRule.include ?? [], "metadata Include rule").service_token?.token_id;
   const targetTokenIds = (targetRule.include ?? []).map((rule) => rule.service_token?.token_id);
   if (!operator || ![admin.aud, metadata.aud, target.aud].every((value) => aud.test(value ?? "")) ||
