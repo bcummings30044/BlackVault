@@ -68,7 +68,7 @@ test("Cloudflare request scopes, exact version, policy and provider data project
   policy = { ...policy, app_count: 2, include: [unrelated] };
   await assert.rejects(api.assign(target, app), /must be dedicated/);
   assert.equal(requests.find(({ path }) => path.endsWith("/secrets-bulk")).headers.Authorization, "Bearer synthetic-workers");
-  assert.equal(requests.every(({ redirect }) => redirect === "error"), true);
+  assert.equal(requests.every(({ redirect }) => redirect === "manual"), true);
 });
 
 function storage() {
@@ -100,6 +100,10 @@ test("admin and metadata audiences are separated and origin is checked", async (
   assert.equal((await send("/", ctx("admin-aud", "other@example.test"), {})).status, 403);
   assert.equal((await send("/metadata", ctx("admin-aud"), {})).status, 403);
   assert.equal((await send("/apply", ctx("admin-aud"), { method: "POST" })).status, 403);
+  const post = (Origin) => send("/review", ctx("admin-aud"), { method: "POST", headers: { Origin } });
+  assert.equal((await post("https://other.example.test")).status, 403);
+  assert.equal((await post(env.ADMIN_ORIGIN)).status, 200);
+  assert.equal((await send("/style.css", ctx("admin-aud"))).headers.get("Referrer-Policy"), "same-origin");
   assert.deepEqual(await (await send("/", ctx("admin-aud"))).json(), { actor: "operator@example.test" });
   assert.deepEqual(await (await send("/metadata", ctx("metadata-aud"), {
     headers: { "Black-Vault-Operator": "spoof@example.test" },
@@ -136,4 +140,17 @@ test("an ambiguous write is audited once and reconciliation sends no second writ
   const body = await response.text();
   assert.match(body, /Verified/);
   assert.doesNotMatch(body, /operator@example.test|synthetic-secret/);
+});
+test("provider rejects redirects without forwarding credentials", async () => {
+  const calls = [];
+  const provider = new Cloudflare({
+    CF_ACCOUNT_ID: account, CF_WORKERS_TOKEN: "mock",
+    VERIFY: JSON.stringify({ id: "mock", secret: "mock" }),
+  }, async (_, options) => {
+    calls.push(options.redirect);
+    return Response.redirect("https://elsewhere.example.test/");
+  });
+  await assert.rejects(provider.request("/mock"), /unexpected redirect/);
+  await assert.rejects(provider.verifyHealth(app.health), /health check failed/);
+  assert.deepEqual(calls, ["manual", "manual"]);
 });

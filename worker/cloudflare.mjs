@@ -44,7 +44,7 @@ function validHealth(health) {
 }
 
 export class Cloudflare {
-  constructor(env, fetcher = fetch) {
+  constructor(env, fetcher = globalThis.fetch.bind(globalThis)) {
     this.env = env;
     this.fetch = fetcher;
   }
@@ -53,10 +53,13 @@ export class Cloudflare {
     const token = access ? this.env.CF_ACCESS_TOKEN : this.env.CF_WORKERS_TOKEN;
     if (!token) throw new OperationError("Cloudflare API access is not configured.", 503);
     const response = await this.fetch(`${API}/${this.env.CF_ACCOUNT_ID}${path}`, {
-      method, redirect: "error", signal: AbortSignal.timeout(12000),
+      method, redirect: "manual", signal: AbortSignal.timeout(12000),
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    if (response.status >= 300 && response.status < 400) {
+      throw new OperationError("Cloudflare API returned an unexpected redirect.", 502);
+    }
     const data = await response.json();
     if (!response.ok || data.success !== true) {
       const definitive = method !== "GET" && data.success === false &&
@@ -179,7 +182,7 @@ export class Cloudflare {
     const response = await this.fetch(health.url, {
       method: health.body === undefined ? "GET" : "POST",
       body: health.body === undefined ? undefined : JSON.stringify(health.body),
-      headers, redirect: "error", signal: AbortSignal.timeout(15000),
+      headers, redirect: "manual", signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new OperationError("Application health check failed.");
     const data = await response.json();
