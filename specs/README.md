@@ -8,4 +8,4 @@ Project code **BLCKVLT**
 
 | Feature ID | Code | Name | Status |
 |---|---|---|---|
-| 001 | OPS | [Cloudflare Credential Management](<OPS-001 - Cloudflare Credential Management.md>) | In review |
+| 001 | OPS | [Cloudflare Credential Management](<OPS-001 - Cloudflare Credential Management.md>) | Approved |

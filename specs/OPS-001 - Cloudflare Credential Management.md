@@ -1,7 +1,7 @@
 ---
 id: OPS-001
 title: Cloudflare Credential Management
-status: in-review
+status: approved
 version: 0.1.0
 ---
 
@@ -123,4 +123,4 @@ The first production account, admin hostname, registered Worker and Access polic
 
 ## Approval
 
-The owner selected the dedicated Cloudflare Worker design and supplied the project code BLCKVLT. This first detailed revision is in review.
+The owner selected the dedicated Cloudflare Worker design and supplied the project code BLCKVLT. The owner approved v0.1.0 at `e43bb97` on 2026-12-15 with ADAP and requested deployment and feature processing.
