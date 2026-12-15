@@ -5,6 +5,7 @@ Black Vault tracks Cloudflare credentials and application access from an Ubuntu 
 - [Feature registry](specs/README.md)
 - [Cloudflare Credential Management](<specs/OPS-001 - Cloudflare Credential Management.md>)
 - [Project workflow](docs/workflow.md)
+- [Windows and Ubuntu1 handoff](docs/handoff.md)
 
 ## Local review
 
