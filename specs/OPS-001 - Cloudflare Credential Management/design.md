@@ -1,0 +1,9 @@
+# Design
+
+Deploy the admin form and executor on a dedicated Cloudflare Worker protected by operator-only Access. The Ubuntu dashboard consumes a read-only projection. A dashboard compromise can misrepresent display data, so the independent admin page loads the selected target and operation details from its own allowlist. The submit handler binds the confirmed operation to that target and current provider state. Admin deploy permissions, authoritative operation state and write identities remain off Ubuntu. Require distinct scopes for Worker management and Access policy management and use resource-specific permissions where available.
+
+Use the existing Worker binding model for the upstream credential and an explicit Service Auth rule for application access. Reconcile provider state before retrying ambiguous results. Check versions and application behavior after deployment. Failed verification is visible with a revision for operator recovery. Rollback for an incompatible Worker revision uses the provider's version controls after the operator confirms the earlier credential is still valid. Cloudflare dashboard operations are the manual alternative. A separate trusted management host is an alternative with its own operating burden.
+
+The local preview uses separate loopback origins and a synthetic provider. It exposes the workflows without accepting real values. It does not depend on live credentials or change Cloudflare. The first preview keeps only process-local metadata. Production accounts, authentication and an independently hosted admin service require staging validation.
+
+[Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Worker roles](https://developers.cloudflare.com/workers/authorization/workers/) · [Cloudflare service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
