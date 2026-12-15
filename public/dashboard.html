@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black Vault · Credential inventory</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand"><span aria-hidden="true" class="mark">BV</span> Black Vault</span>
+    <span class="mode">Synthetic preview</span>
+  </header>
+  <main>
+    <div class="intro">
+      <div><h1>Credential inventory</h1><p>Cloudflare Worker bindings, application access and verification history.</p></div>
+      <a class="button primary" id="admin" hidden target="_blank" rel="noopener noreferrer">Open admin preview <span aria-hidden="true">↗</span></a>
+    </div>
+    <dl class="metrics">
+      <div><dt>Credentials</dt><dd id="credential-count">–</dd></div>
+      <div><dt>Applications with access</dt><dd id="app-count">–</dd></div>
+      <div><dt>Needs verification</dt><dd id="attention-count">–</dd></div>
+    </dl>
+    <section class="panel" aria-labelledby="bindings-heading">
+      <div class="panel-header">
+        <h2 id="bindings-heading">Bindings</h2>
+        <div class="tools"><label><span class="sr-only">Search bindings</span><input id="search" type="search" placeholder="Search bindings"></label><button id="refresh" type="button">Refresh inventory</button></div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Credential bindings">
+        <table><thead><tr><th scope="col">Credential</th><th scope="col">Worker</th><th scope="col">Applications</th><th scope="col">Version</th><th scope="col">Status</th></tr></thead><tbody id="bindings"></tbody></table>
+      </div>
+      <p class="foot" id="freshness" role="status"></p>
+    </section>
+    <section class="panel" aria-labelledby="activity-heading">
+      <div class="panel-header"><h2 id="activity-heading">Recent changes</h2></div>
+      <ul class="activity" id="activity"></ul>
+    </section>
+  </main>
+</body>
+</html>

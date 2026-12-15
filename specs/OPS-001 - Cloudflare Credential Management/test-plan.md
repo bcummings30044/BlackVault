@@ -4,3 +4,10 @@
 - TEST-002 maps to AC-002. Verify synthetic creation, rotation, versioning and metadata redaction.
 - TEST-003 maps to AC-003. Verify eligible, duplicate and invalid assignments.
 - TEST-004 maps to AC-004. Verify origins, stale reviews and failed verification with a synthetic provider. Repeat with a disposable Cloudflare staging integration before release.
+
+## Local preview on 2026-12-15
+
+- `python3 -B -m unittest discover -s tests -v` passed four HTTP integration tests covering stale inventory, synthetic version changes, duplicates, registered targets, origin separation, review integrity and health failures.
+- `node --input-type=module --check < public/dashboard.js`, `node --input-type=module --check < public/admin.js`, `python3 -B tools/check_specs.py specs/` and `git diff --cached --check` passed.
+- `python3 -B preview.py --dashboard-port 18093 --admin-port 18094` with `node /tmp/magicfinder-dck020-browser/check-blackvault-preview.mjs` served the isolated Chromium fixture. Acceptance passed at 375 and 1280 pixels. It covered keyboard review and confirmation, creation, assignment, search, refresh, stale inventory and a simulated verification failure.
+- Live AC-004 is **NOT RUN**. Stage with disposable Cloudflare resources after approval. Verify operator authentication, Worker and Access permissions, provider state and application health, and the separation of secrets from the Ubuntu dashboard.

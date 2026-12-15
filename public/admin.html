@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black Vault · Credential administration</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand"><span aria-hidden="true" class="mark">BV</span> Black Vault</span>
+    <span class="mode">Synthetic admin preview</span>
+  </header>
+  <main class="admin-main">
+    <div class="intro"><div><h1>Credential administration</h1><p>Review a change before applying it to the simulated provider.</p></div></div>
+    <div class="admin-layout">
+      <section class="panel content" aria-labelledby="change-heading">
+        <h2 id="change-heading">Prepare a change</h2>
+        <form id="change">
+          <label><span id="action-label">Action</span><select aria-labelledby="action-label" id="action" name="action"><option value="create">Create credential</option><option value="rotate">Rotate credential</option><option value="assign">Assign application</option></select></label>
+          <label><span id="binding-label">Credential binding</span><select aria-labelledby="binding-label" id="binding" name="binding" required></select></label>
+          <label id="app-field" hidden><span id="application-label">Application</span><select aria-labelledby="application-label" id="application" name="application"></select></label>
+          <p class="note" id="fixture-note">The preview supplies a synthetic credential value.</p>
+          <button class="primary" type="submit">Review change</button>
+        </form>
+        <div class="review" id="review" hidden>
+          <h3 tabindex="-1" id="review-heading">Review change</h3>
+          <dl id="review-details"></dl>
+          <button class="primary" id="confirm" type="button">Apply change</button>
+        </div>
+        <p id="message" role="status"></p>
+      </section>
+      <aside class="panel content" aria-labelledby="scenario-heading">
+        <h2 id="scenario-heading">Preview scenario</h2>
+        <label><span id="scenario-label">Provider response</span><select aria-labelledby="scenario-label" id="scenario"><option value="healthy">Healthy</option><option value="health check fails">Health check fails</option><option value="inventory unavailable">Inventory unavailable</option></select></label>
+        <p class="note">Switch scenarios to check how the dashboard reports an unavailable inventory or an applied change that failed verification.</p>
+        <h3>Registered target</h3>
+        <p id="target">Loading…</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
