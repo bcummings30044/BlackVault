@@ -41,7 +41,7 @@ function render() {
   get("app-count").textContent = new Set(credentials.flatMap(({ applications }) => applications)).size;
   get("attention-count").textContent = credentials.filter(({ status }) => status !== "Verified").length;
   freshness.textContent = stale
-    ? "Inventory unavailable. Last successful refresh " + formatTime(checkedAt) + "."
+    ? "Inventory unavailable." + (checkedAt ? " Last successful refresh " + formatTime(checkedAt) + "." : "")
     : "Last refreshed " + formatTime(checkedAt) + ".";
   freshness.classList.toggle("warning", stale);
   const entries = activity.map((item) => {
@@ -71,6 +71,7 @@ async function load(update = false) {
     if (inventory.adminUrl) {
       const admin = get("admin");
       admin.href = inventory.adminUrl;
+      if (new URL(inventory.adminUrl).protocol === "https:") admin.firstChild.textContent = "Open administration ";
       admin.hidden = false;
     }
     render();

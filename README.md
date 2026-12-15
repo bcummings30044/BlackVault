@@ -13,3 +13,7 @@ Run `python3 -B preview.py` and open the [dashboard](http://127.0.0.1:18091/) or
 In the admin preview, review a create, rotate or assign action and select **Apply change**. From the dashboard, select **Refresh inventory**. Use the admin's scenario selector to simulate failed verification or an inventory outage. The preview accepts operation metadata and synthesizes the effect of a credential change.
 
 Run `python3 -B -m unittest discover -s tests -v` for local HTTP and workflow checks.
+
+## Cloudflare staging
+
+Use the [trusted-workstation staging guide](docs/staging.md) for the Worker, its Access policies, and the metadata dashboard connection.

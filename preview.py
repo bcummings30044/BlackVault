@@ -144,7 +144,7 @@ class Preview:
         return self.admin_state()
 
 
-def handler_for(state, role, origin, admin_origin):
+def handler_for(state, role, origin, admin_origin, *, synthetic=True):
     host = urlsplit(origin).netloc
 
     class Handler(BaseHTTPRequestHandler):
@@ -175,7 +175,10 @@ def handler_for(state, role, origin, admin_origin):
                 return
             path = urlsplit(self.path).path
             if path == "/":
-                self.respond(200, (PUBLIC / f"{role}.html").read_bytes(), "text/html; charset=utf-8")
+                content = (PUBLIC / f"{role}.html").read_bytes()
+                if not synthetic:
+                    content = content.replace(b"Synthetic preview", b"Cloudflare metadata")
+                self.respond(200, content, "text/html; charset=utf-8")
             elif path in ("/styles.css", f"/{role}.js"):
                 file, media_type = ASSETS[path]
                 self.respond(200, (PUBLIC / file).read_bytes(), media_type)

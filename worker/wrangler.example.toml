@@ -1,0 +1,24 @@
+name = "black-vault-staging"
+main = "admin.mjs"
+compatibility_date = "2026-12-15"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "VAULT"
+class_name = "VaultState"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VaultState"]
+
+[vars]
+ADMIN_ORIGIN = "https://black-vault-staging.example.com"
+ADMIN_AUDIENCE = ""
+METADATA_AUDIENCE = ""
+CF_ACCOUNT_ID = ""
+OPERATOR_EMAILS = ""
+TARGETS = "[]"

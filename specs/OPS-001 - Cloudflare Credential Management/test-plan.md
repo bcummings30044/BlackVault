@@ -11,3 +11,10 @@
 - `node --input-type=module --check < public/dashboard.js`, `node --input-type=module --check < public/admin.js`, `python3 -B tools/check_specs.py specs/` and `git diff --cached --check` passed.
 - `python3 -B preview.py --dashboard-port 18093 --admin-port 18094` with `node /tmp/magicfinder-dck020-browser/check-blackvault-preview.mjs` served the isolated Chromium fixture. Acceptance passed at 375 and 1280 pixels. It covered keyboard review and confirmation, creation, assignment, search, refresh, stale inventory and a simulated verification failure.
 - Live AC-004 is **NOT RUN**. Stage with disposable Cloudflare resources after approval. Verify operator authentication, Worker and Access permissions, provider state and application health, and the separation of secrets from the Ubuntu dashboard.
+
+## ADAP staging candidate on 2026-12-15
+
+- `python3 -B -m unittest discover -s tests -v` passed four preview tests.
+- `node tests/worker.test.mjs` passed three tests with mocked Cloudflare responses and an in-memory Durable Object storage double. Checks covered credential version tracking, deployment of the matching tag, a dedicated reusable Access policy, origin and audience separation, metadata projection, and reconciliation without repeating an ambiguous write.
+- `wrangler deploy --dry-run --config worker/wrangler.example.toml --outdir <temporary-directory>` with Wrangler 4.169.1 bundled the Worker and found the expected Durable Object binding. `node --check worker/staging-target.mjs`, the dashboard module syntax check and `python3 -B tools/check_specs.py specs/` passed.
+- Live AC-004 and production release are **NOT RUN**. The verified build used placeholder configuration. Run the [disposable acceptance checks](../../docs/staging.md#acceptance-on-the-disposable-integration) using the operator's trusted workstation and scoped Cloudflare access.
