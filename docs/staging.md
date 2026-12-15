@@ -47,6 +47,23 @@ The initial staging deployment uses disposable Cloudflare resources. The approve
 
 A registered application receives permission to call the target capability. The application's verification service token is distinct from the Ubuntu dashboard metadata token. For a production capability that requires a POST probe, configure `health.body` with the approved JSON probe and `health.resultKey` with a required successful response property.
 
+## Automate the two admin Access applications
+
+After the two reusable policies exist, the staging Access helper can repair the admin hostname and set up its metadata path in one run. Supply an account API token with **Access: Apps and Policies Edit** through standard input on the trusted workstation. It reads the existing applications and policies, restores the operator policy to the root hostname and attaches the metadata policy only to the separate path. It verifies the resulting applications and prints their distinct audiences. It rejects ambiguous names or unexpected applications and policies.
+
+From the workstation's local repository clone in PowerShell, supply the account ID and staging hostname when prompted.
+
+```powershell
+& {
+    $account = Read-Host 'Cloudflare account ID'
+    $hostname = Read-Host 'Black Vault staging admin hostname'
+    $credential = [pscredential]::new('cloudflare', (Read-Host 'Cloudflare Access API token' -AsSecureString))
+    $credential.GetNetworkCredential().Password | node .\tools\configure-staging-access.mjs $account $hostname
+}
+```
+
+The helper uses the existing policies named **Black Vault Staging Operator** and **Black Vault Staging Metadata Endpoint**. The existing admin application is named `blackvault-admin-staging`. The metadata application is matched by its destination or named `blackvault-metadata-staging` when created.
+
 ## Acceptance on the disposable integration
 
 - Confirm a browser without an operator session is denied. Confirm a metadata service token receives only `/metadata` and cannot access or submit the operator forms.

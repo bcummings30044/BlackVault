@@ -18,3 +18,8 @@
 - `node tests/worker.test.mjs` passed three tests with mocked Cloudflare responses and an in-memory Durable Object storage double. Checks covered credential version tracking, deployment of the matching tag, a dedicated reusable Access policy, origin and audience separation, metadata projection, and reconciliation without repeating an ambiguous write.
 - `wrangler deploy --dry-run --config worker/wrangler.example.toml --outdir <temporary-directory>` with Wrangler 4.169.1 bundled the Worker and found the expected Durable Object binding. `node --check worker/staging-target.mjs`, the dashboard module syntax check and `python3 -B tools/check_specs.py specs/` passed.
 - Live AC-004 and production release are **NOT RUN**. The verified build used placeholder configuration. Run the [disposable acceptance checks](../../docs/staging.md#acceptance-on-the-disposable-integration) using the operator's trusted workstation and scoped Cloudflare access.
+
+## Trusted workstation staging handoff
+
+- The disposable target was deployed as Worker version `10dd1350-1bbe-4f9d-a78b-7290588cb07a`. The unauthenticated `GET /health` returned HTTP 403. The operator reported HTTP 503 with the staged verification service token before the test binding was created.
+- `node tests/staging-access.test.mjs` passed two fixture tests covering repair and idempotent re-execution, and refusal to overwrite ambiguous or unexpected Access applications. The helper's live configuration run is pending on the trusted workstation.
