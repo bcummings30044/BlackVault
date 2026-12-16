@@ -13,7 +13,7 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 |---|---|
 | Feature | OPS-001 v0.1.0, Cloudflare Credential Management |
 | Review | Owner approved with ADAP. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) tracks staging and release. |
-| Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `a320087cd67a1ff8016f784a32799aa73b546a05` before these changes. Use the current PR head. |
+| Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `60b877e07034d6cfd57b4aa7bdceea7615c14dee` before the final acceptance review. Use the current PR head. |
 | Earlier Access checks | Windows verified operator sign-in, metadata access with the dashboard identity and denial of that identity at the admin root. Ubuntu1 previously verified the unauthenticated responses. |
 | Windows attribution findings | The original Create remains pending under Cloudflare support case #02492402 and the binding exists. The observed version serves 100% of traffic. Cloudflare's audit record confirms a secret update on the target but supplies neither the operation ID nor resulting version ID. Read-only reconciliation could not establish attribution. |
 | Ubuntu1 implementation | Create and Rotate require the tagged immediate successor, its secret binding and full traffic before and after health verification. A private service binding proves the exact value for the attributed runtime version with a fresh HMAC challenge. The admin Worker keeps a sealed operation-specific verification key while pending. Reconciliation can retry proof after propagation using provider reads and health probes. The dashboard distinguishes missing, pending, failed, verified, stale and drift states. |
@@ -31,9 +31,10 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Windows isolated assignment | At `c68b576` on 2026-12-16, the disposable application received 403 before assignment and 200 with a successful health response afterward. The first health check failed. Check provider state verified the same operation `7adaac69-a1bf-46a2-8c2e-5218a1055af1` without replay. The rotated target version stayed unchanged. |
 | Access and duplicate checks | The isolated target retained one Service Auth policy with the original health rule and only the intended additional identity. Duplicate review reported existing access. The policy count and three journal entries stayed unchanged. |
 | Live dashboard | Windows refreshed the Ubuntu1 dashboard through the port forward at 06:56 UTC. It showed one assigned application, zero needing verification and Verified for Create, Rotate and Assign. |
-| Next owner | **Ubuntu1 · VS Code Remote SSH** |
-| Next action | Review the OPS-001 acceptance evidence against the specification and update progress and remaining release checks. Keep live changes on Windows. The disposable service token has a 24-hour lifetime. A recorded assignment alone does not establish continuing access after expiry. |
-| Pending | The original untagged Create and support case #02492402 remain untouched. Isolated cleanup and production release have not been performed. |
+| Final Ubuntu1 review | AC-001 through AC-004 passed on the combined staging and fixture evidence. All 19 regression tests and specification checks passed, and Chromium passed at 375 and 1280 pixels. See the [acceptance matrix](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/test-plan.md#final-acceptance-review-on-2026-12-16). |
+| Next owner | **Project owner · Windows trusted workstation** |
+| Next action | Move PR #1 out of draft for final review and code merge. Review the [MagicFinder release and cleanup requirements](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/progress.md#release-and-cleanup) before authorizing production rollout or isolated teardown. The disposable application identity has a 24-hour lifetime. |
+| Pending | TASK-004 remains open for the first production MagicFinder integration. The original untagged Create and case #02492402 remain on hold. Isolated cleanup remains pending. |
 
 ## Findings and attribution for future writes
 

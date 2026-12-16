@@ -47,3 +47,23 @@
 - `python3 -B -m unittest discover -s tests -v` passed 6 tests. The dashboard projects credential states and strips internal proof fields. Refresh failure retains the prior snapshot with the stale flag.
 - `node /tmp/blackvault-rpc.2RhmVk/check.cjs` passed a local Miniflare fixture using the named service binding and runtime version metadata at compatibility date 2026-12-04. `node /tmp/blackvault-dashboard.ZM8z1N.mjs` passed Chromium fixtures at 375 and 1280 pixels for fresh and stale state labels, the verification count, pending activity and refresh errors. The dashboard and RPC checks used temporary local harnesses.
 - `python3 -B tools/check_specs.py specs/`, `git diff --check`, `node --check` for all Worker modules, and `node --input-type=module --check < public/dashboard.js` passed. Cloudflare acceptance for this revision is **NOT RUN**. The original Create remains pending under support case #02492402.
+
+## Final acceptance review on 2026-12-16
+
+Ubuntu1 fast-forwarded to Windows handoff `60b877e07034d6cfd57b4aa7bdceea7615c14dee`. The isolated Workers used `8f3680c`. The Ubuntu dashboard used `c68b576`. The [shared handoff](../../docs/handoff.md) records the operation and version IDs, observed HTTP statuses, and the historical original Create hold.
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| AC-001 · Inventory and refresh | Pass | The local HTTP and Chromium fixtures covered inventory with assigned and unassigned bindings, search, refresh after a provider change and retention of the last snapshot on failure. A separate Chromium fixture verified the historical status label. Windows observed one assigned application, zero needing verification and all three operations Verified on the live Ubuntu dashboard after refresh. Drift and simulated outages were covered locally. |
+| AC-002 · Create and rotate | Pass | Windows created a missing binding and rotated it on the isolated Worker. Each operation matched its tagged immediate successor, which served 100% of traffic. The private verifier checked the exact installed value and the capability check passed at verification. The initial Create verification failure reconciled under the same operation. Source review confirmed the review form displays the target Worker and binding. Local fixtures covered duplicate Create rejection and kept synthetic credential values and internal proof material out of projected metadata. Journal tests checked for absence of the submitted credential value. |
+| AC-003 · Application assignment | Pass | Windows observed HTTP 403 before assignment and HTTP 200 with healthy capability afterward. The dedicated policy retained its original health rule and gained only the intended application rule. Duplicate review kept the policy and journal counts stable. Local fixtures rejected an unregistered application and checked preservation of an unrelated rule. The Windows observation applies to the 24-hour disposable application identity while it was valid. |
+| AC-004 · Privilege boundary and verification | Pass | The Ubuntu preview rejected write requests. Local Worker and preview fixtures rejected wrong origins, audiences and invalidated reviews and exposed failed verification. Windows verified operator access, metadata-only GET access and denial at the admin root and write endpoints. Isolated tests exercised separate Worker and Access authorization, failed health checks, read-only reconciliation and full verification. Ubuntu1 consumed projected metadata using its scoped identity, and fixture and source review confirmed that the projection excludes authorization material and submitted values. |
+
+Commands rerun on Ubuntu1 during final review:
+
+- `python3 -B -m unittest discover -s tests -v` passed 6 tests.
+- `node --test tests/*.test.mjs` passed 13 tests.
+- `python3 -B preview.py --dashboard-port 18196 --admin-port 18197` with the existing Chromium preview harness passed at 375 and 1280 pixels against synthetic data.
+- `python3 -B tools/check_specs.py specs/`, `git diff --check`, `node --check` for every Worker module and `node --input-type=module --check < public/dashboard.js` passed.
+
+Production MagicFinder acceptance and staging cleanup were **NOT RUN**. The final review used recorded live evidence and reran local checks. The isolated journal, original pending Create and support case #02492402 were preserved.
