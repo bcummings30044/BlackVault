@@ -1,4 +1,5 @@
 import { Cloudflare, configuration, OperationError, RejectedWrite } from "./cloudflare.mjs";
+import { prepareCredentialProof, verifyCredentialProof } from "./credential-health.mjs";
 
 const actions = { create: "Create credential", rotate: "Rotate credential", assign: "Assign application" };
 const headers = {
@@ -100,10 +101,11 @@ export class VaultState {
     return [...(await this.storage.list({ prefix: "event:", reverse: true, limit: 20 })).values()];
   }
 
-  async saveEvent(event) {
+  async saveEvent(event, verifiedState) {
     const key = `event:${event.at}:${event.id}`;
     await this.storage.transaction(async (transaction) => {
       await transaction.put(key, event);
+      if (verifiedState) await transaction.put(`verified:${event.binding}`, verifiedState);
       const pending = `pending:${event.binding}`;
       if (event.unresolved) await transaction.put(pending, key);
       else await transaction.delete(pending);
@@ -139,11 +141,11 @@ export class VaultState {
         const recent = pending ? await this.storage.get(pending) : null;
         const expected = await this.storage.get(`verified:${target.binding}`);
         const status = recent && recent.status !== "Verified" ? recent.status :
-          !expected ? "Unverified" :
+          !expected ? (current.exists ? "Unverified" : "Binding missing") :
           (current.exists && current.version === expected.version &&
            this.provider.fullyActive(current.active, expected.version) &&
            JSON.stringify(current.applications) === JSON.stringify(expected.applications)) ? "Verified" : "Drift detected";
-        if (current.exists || recent) credentials.push({
+        credentials.push({
           binding: target.binding, worker: target.name, applications: current.applications,
           version: current.version, status,
         });
@@ -211,6 +213,7 @@ export class VaultState {
       id, action, binding, app: app?.name, actor, at: new Date().toISOString(),
       before: current, registration: review.registration, status: "Outcome uncertain", unresolved: true,
     };
+    if (!app) event.credentialProof = await prepareCredentialProof(this.env, target, id, value);
     await this.saveEvent(event);
     try {
       if (app) await this.provider.assign(target, app);
@@ -219,6 +222,7 @@ export class VaultState {
       await this.saveEvent(event);
     } catch (error) {
       if (error instanceof RejectedWrite) {
+        delete event.credentialProof;
         event.status = "Rejected";
         event.unresolved = false;
         event.message = error.message;
@@ -238,6 +242,7 @@ export class VaultState {
   }
 
   async verify(event, target, app) {
+    let verifiedState;
     try {
       const current = await this.provider.inspect(target);
       if (app) {
@@ -248,11 +253,14 @@ export class VaultState {
         if (current.version !== event.version) throw new OperationError("Worker version changed during verification.");
       }
       if (!current.exists) throw new OperationError("The credential binding could not be verified.");
+      if (!app) await verifyCredentialProof(this.env, target, event);
       await this.provider.verifyHealth(app?.health ?? target.health);
       if (!app && !this.provider.fullyActive(await this.provider.active(target), event.version)) {
         throw new OperationError("The serving Worker version changed during the application health check.");
       }
-      await this.storage.put(`verified:${event.binding}`, current);
+      const previous = app ? await this.storage.get(`verified:${event.binding}`) : null;
+      if (!app || previous?.version === current.version) verifiedState = current;
+      delete event.credentialProof;
       event.status = "Verified";
       event.unresolved = false;
       delete event.message;
@@ -260,7 +268,7 @@ export class VaultState {
       if (event.status !== "Outcome uncertain") event.status = "Applied · verification failed";
       event.message = error instanceof OperationError ? error.message : neutral;
     }
-    await this.saveEvent(event);
+    await this.saveEvent(event, verifiedState);
     return result(event.message ?? "Change applied and verified.", event.unresolved ? 502 : 200);
   }
 

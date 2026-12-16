@@ -15,3 +15,11 @@ Stage each Create or Rotate with the documented latest-version merge PATCH. Send
 When the write response is lost, reconcile using provider reads and the same tag and baseline succession requirements. Reconciliation leaves the operation pending when attribution or health is unverified and cannot issue a provider write or promote a staged version. Legacy journal entries can read their baseline version number if necessary. The existing untagged entry stays pending under the [recovery procedure](../../docs/handoff.md#recovery-for-the-original-create). Cloudflare's latest-only operation leaves a race with outside writers, so conduct the later staged acceptance in an exclusive change window and preserve the preflight and promotion checks.
 
 [Patch Latest Worker Version](https://developers.cloudflare.com/api/workers/versions/latest/methods/edit/) · [Create Worker Deployment](https://developers.cloudflare.com/api/workers/deployments/methods/create/)
+
+## Credential health proof
+
+Create and Rotate require a private verifier bound to the registered Worker along with the configured application capability check. The trusted admin Worker derives an operation-specific HMAC key from the submitted credential and the binding and operation IDs. It seals the derived key under an admin-only AES-GCM key before sending the Cloudflare write. The pending journal retains the sealed key across retries and runtime restarts. The journal removes it on successful verification or definitive write rejection. The metadata view excludes it.
+
+The verifier derives the same operation key using the installed value. It signs a fresh challenge and its runtime version ID through the private service binding. A valid response must identify the attributed version. Black Vault observes full traffic for that version before the probes and again afterward. Reconciliation uses new challenges and the existing attribution checks and never resubmits a credential or deploys a version. The original untagged Create remains under the existing support procedure.
+
+The dashboard distinguishes missing bindings, unverified inventory, pending or failed operations, verified inventory and drift. Cached verification on a stale snapshot receives a historical label. Application assignment can verify the Access change while preserving the credential's existing verification state.

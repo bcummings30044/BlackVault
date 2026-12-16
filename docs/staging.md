@@ -66,7 +66,7 @@ The helper uses the existing policies named **Black Vault Staging Operator** and
 
 ## Automate the admin Worker deployment
 
-Once Access is configured and the disposable target is reachable, run the deployment helper from the Windows workstation. It reads the three Access applications, finds the target Worker ID and prepares the admin configuration. Wrangler uses the workstation's existing login to deploy the admin Worker. Wrangler receives runtime secrets through standard input. The helper saves only the non-secret build configuration in its temporary directory.
+The deployment helper prepares the original staging integration. Use the isolated exact credential health procedure below for new Create and Rotate acceptance. It reads the three Access applications, finds the target Worker ID and prepares the admin configuration. Wrangler uses the workstation's existing login to deploy the admin Worker. Wrangler receives runtime secrets through standard input. The helper saves only the non-secret build configuration in its temporary directory.
 
 The command prompts for the operator email from an explicit Include rule on the admin Access policy and the scoped **Access: Apps and Policies Edit** token, a separate **Workers Editor** API token scoped to the staging target Worker, and the **Black Vault Staging Health** service token. The optional staging application service token is used only for assignment acceptance. Its UUID is different from the Client ID.
 
@@ -102,11 +102,25 @@ After deploy, attach the admin staging hostname as a custom domain on the `black
 
 ## Acceptance on the disposable integration
 
+Use a separate integration prepared through [isolated exact credential health acceptance](#isolated-exact-credential-health-acceptance) after authorization.
+
 - Confirm a browser without an operator session is denied. Confirm a metadata service token receives only `/metadata` and cannot access or submit the operator forms.
-- Create `STAGING_CREDENTIAL` with `black-vault-staging-first`. Rotate it with `black-vault-staging-second`. For each operation, confirm the tagged version serves 100% of traffic and the health check passes. Black Vault stages the tagged version and records the ID returned by the version PATCH. It promotes that exact immediate successor only while the reviewed baseline still serves all traffic. If verification pauses, inspect the provider state and select **Check provider state** before continuing. Advance the release after confirming this behavior.
+- Create `STAGING_CREDENTIAL` with `black-vault-staging-first`. Rotate it with `black-vault-staging-second`. For each operation, confirm the tagged version serves 100% of traffic and the health check passes. Black Vault stages the tagged version and records the ID returned by the version PATCH. It promotes that exact immediate successor only while the reviewed baseline still serves all traffic. If verification pauses, inspect the provider state and select **Check provider state** before continuing.
 - Assign the registered staging application. Confirm an unrelated Access rule remains intact, the specific service token is the one granted access, the application probe succeeds, and a duplicate request creates no extra policy.
 - Submit a change from an already consumed review and confirm it fails. Reconcile an unresolved write using **Check provider state**. Verify that this action performs reads and health checks only.
 - Verify the audit record on the independent admin page. Verify the Ubuntu dashboard response contains only projected metadata and marks failed refreshes stale. Record operation IDs and status while excluding secret values, account tokens and operator addresses from evidence.
+
+## Isolated exact credential health acceptance
+
+Black Vault requires a private verifier for future Create and Rotate operations. The earlier target exposes a capability probe at `GET /health`. That probe still checks application behavior. Exact-value verification uses a separate Cloudflare service binding. Keep the existing staging target, admin deployment and pending Create under the recovery procedure in the [handoff](handoff.md#recovery-for-the-original-create).
+
+For the next authorized test on Windows, use separate target and admin Worker names, a separate admin origin and a fresh Durable Object namespace. Retain the operator and metadata Access separation. Start with `worker/wrangler.example.toml` for the separate admin configuration. The existing deployment helper prepares the original staging configuration.
+
+1. Configure the isolated target Worker with `worker/staging-verifier.mjs` as its main module and `version_metadata.binding` set to `CF_VERSION_METADATA`. It checks the `STAGING_CREDENTIAL` binding in that Worker. Use a different Worker from the original staging integration. Configure the existing Access-protected capability probe with the isolated target audience. [Worker version metadata](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/)
+2. Set up the admin Worker's named service binding using the example configuration. Set the registration's `proofBinding` value to the same binding name. Point the registration at the isolated target Worker and supply the isolated capability check in `health`. [Cloudflare service binding RPC](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints)
+3. On Windows, generate 32 random bytes and encode them as 64 lowercase hex characters. Supply that value to the isolated admin Worker as the `CREDENTIAL_HEALTH_KEY` secret through the local credential prompt. Keep the same key while that journal has unresolved operations. It protects the operation-specific verification key until the operation resolves.
+4. Use distinct synthetic Create and Rotate values with the same prefix. Verify the exact tagged version reaches **Verified** after the private challenge and the capability check pass. If propagation delays the proof, select **Check provider state**. Confirm the journal keeps the same operation ID and that only the original write and deployment occurred.
+5. Check that the Ubuntu dashboard shows pending or failed verification, then **Verified** after reconciliation. Verify the dashboard shows stale data as historical when refresh fails. Record only the operation IDs, version IDs, statuses and metadata visible through the read-only interface.
 
 ## Ubuntu dashboard configuration
 

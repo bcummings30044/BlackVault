@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import admin, { VaultState } from "../worker/admin.mjs";
 import { Cloudflare } from "../worker/cloudflare.mjs";
+import { proveCredential } from "../worker/credential-health.mjs";
 
 const account = "a".repeat(32);
 const initial = "b".repeat(32);
@@ -14,6 +15,20 @@ const target = {
   binding: "STAGING_CREDENTIAL", name: "Stage Worker", script: "stage-worker", workerId: "e".repeat(32),
   accessApp: "f".repeat(32), policyId: "1".repeat(32), health: app.health, apps: [app],
 };
+const exactTarget = { ...target, proofBinding: "EXACT_HEALTH" };
+
+function verificationEnv(installedValue, servingVersion) {
+  return {
+    CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([exactTarget]),
+    CREDENTIAL_HEALTH_KEY: "ab".repeat(32),
+    EXACT_HEALTH: {
+      prove: (operation, challenge) => proveCredential(
+        installedValue(), exactTarget.binding, operation, challenge, servingVersion(),
+      ),
+    },
+  };
+}
+
 const state = {
   exists: true, version: initial, versionNumber: 7, active: [{ version_id: initial, percentage: 100 }], applications: [],
 };
@@ -139,7 +154,7 @@ test("admin and metadata audiences are separated and origin is checked", async (
 
 test("an ambiguous write is audited once and reconciliation sends no second write", async () => {
   const store = storage();
-  const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
+  const vault = new VaultState({ storage: store }, verificationEnv(() => "synthetic-secret", () => verified));
   let writes = 0;
   let live = { ...state };
   vault.provider = {
@@ -237,7 +252,7 @@ test("a pending Create remains visible and a fully deployed untagged version can
 
 test("the write response ID survives a failed deployment and reconciliation never deploys", async () => {
   const store = storage();
-  const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
+  const vault = new VaultState({ storage: store }, verificationEnv(() => "synthetic-value", () => deployedVersion));
   let current = { ...state, exists: false };
   let deployedVersion = initial;
   let healthChangesTraffic = false;
@@ -297,4 +312,175 @@ test("the write response ID survives a failed deployment and reconciliation neve
   assert.equal(await store.get(`pending:${target.binding}`), undefined);
   assert.equal(writes, 1);
   assert.equal(deployments, 1);
+});
+
+test("Create and Rotate prove the exact submitted value and delayed health reconciles read-only", async () => {
+  const original = "black-vault-staging-fixture-é";
+  const replacement = original + " ";
+  const rotated = "6".repeat(32);
+  let installed;
+  let latest = { id: initial, number: 7 };
+  let serving = initial;
+  let proofVersion = initial;
+  let priorProof;
+  let replay = false;
+  let provideKey = true;
+  const challenges = new Set();
+  const requests = [];
+  const versions = new Map([[latest.id, latest]]);
+  const values = new Map();
+  const env = verificationEnv(() => installed, () => proofVersion);
+  const configuredProof = env.EXACT_HEALTH.prove;
+  env.EXACT_HEALTH.prove = async (operation, challenge) => {
+    assert.equal(challenges.has(challenge), false);
+    challenges.add(challenge);
+    if (replay) return priorProof;
+    const proof = await configuredProof(operation, challenge);
+    if (proof) priorProof = proof;
+    return proof;
+  };
+  let capabilityAvailable = true;
+  const provider = new Cloudflare({
+    ...env, CF_WORKERS_TOKEN: "synthetic-workers", CF_ACCESS_TOKEN: "synthetic-access",
+    VERIFY: JSON.stringify({ id: "mock", secret: "mock" }),
+  }, async (address, { method, body }) => {
+    const url = new URL(address);
+    const path = url.pathname;
+    requests.push({ path, method });
+    if (path === "/health") return Response.json({ ok: capabilityAvailable }, { status: capabilityAvailable ? 200 : 503 });
+    let result;
+    if (method === "PATCH") {
+      assert.equal(provideKey, true);
+      assert.equal(url.search, "?deploy=false");
+      const write = JSON.parse(body);
+      latest = {
+        id: latest.id === initial ? verified : rotated,
+        number: latest.number + 1,
+        annotations: write.annotations,
+        env: { [target.binding]: { type: "secret_text" } },
+      };
+      versions.set(latest.id, latest);
+      values.set(latest.id, write.env[target.binding].text);
+      result = { id: latest.id };
+    } else if (path.endsWith("/deployments")) {
+      if (method === "POST") serving = JSON.parse(body).versions[0].version_id;
+      result = { deployments: [{ versions: [{ version_id: serving, percentage: 100 }] }] };
+    } else if (path.endsWith("/secrets")) {
+      result = versions.get(serving).env ? [{ name: target.binding, type: "secret_text" }] : [];
+    } else if (path.includes("/versions/")) {
+      result = path.endsWith("/latest") ? latest : versions.get(path.split("/").at(-1));
+    } else {
+      result = { policies: [] };
+    }
+    return Response.json({ success: true, result });
+  });
+
+  const store = storage();
+  let vault;
+  function restart() {
+    vault = new VaultState({ storage: store }, env);
+    vault.provider = provider;
+  }
+  restart();
+  const base = "https://vault.example.test";
+  const submit = (path, form) => vault.fetch(new Request(base + path, {
+    method: "POST", body: new URLSearchParams(form), headers: { "Black-Vault-Operator": "operator@example.test" },
+  }));
+  async function review(action) {
+    const response = await submit("/review", { action, binding: target.binding });
+    assert.equal(response.status, 200);
+    return (await response.text()).match(/name="id" value="([^"]+)"/)[1];
+  }
+  async function metadataStatus(status) {
+    const snapshot = await (await vault.fetch(new Request(base + "/metadata"))).json();
+    assert.equal(snapshot.credentials[0].status, status);
+    assert.doesNotMatch(JSON.stringify(snapshot), /credentialProof|black-vault-staging-fixture|operator@example/);
+    return snapshot;
+  }
+  async function reconcile(id, status) {
+    requests.length = 0;
+    const response = await submit("/reconcile", { id });
+    assert.equal(response.status, status);
+    assert.ok(requests.length);
+    assert.equal(requests.every(({ method }) => method === "GET"), true);
+  }
+
+  await metadataStatus("Binding missing");
+  assert.equal(await configuredProof(crypto.randomUUID(), "1".repeat(64)), null);
+  const wrappingKey = env.CREDENTIAL_HEALTH_KEY;
+  delete env.CREDENTIAL_HEALTH_KEY;
+  provideKey = false;
+  const refused = await submit("/apply", { id: await review("create"), value: original });
+  assert.equal(refused.status, 503);
+  assert.equal(await store.get(`pending:${target.binding}`), undefined);
+  env.CREDENTIAL_HEALTH_KEY = wrappingKey;
+  provideKey = true;
+
+  const create = await review("create");
+  requests.length = 0;
+  assert.equal((await submit("/apply", { id: create, value: original })).status, 502);
+  assert.equal(requests.filter(({ method }) => method === "PATCH").length, 1);
+  assert.equal(requests.filter(({ method }) => method === "POST").length, 1);
+  await metadataStatus("Applied · verification failed");
+  const pending = await store.get(`pending:${target.binding}`);
+  assert.match((await store.get(pending)).credentialProof, /^[a-f0-9]{120}$/);
+  assert.doesNotMatch(JSON.stringify(await store.get(pending)), /black-vault-staging-fixture/);
+  restart();
+  installed = values.get(verified);
+  await reconcile(create, 502); // Propagation still reports the old version.
+  proofVersion = verified;
+  await reconcile(create, 200);
+  assert.equal((await store.get(pending)).credentialProof, undefined);
+  assert.equal((await metadataStatus("Verified")).credentials[0].version, verified);
+
+  const rotate = await review("rotate");
+  requests.length = 0;
+  proofVersion = rotated;
+  assert.equal((await submit("/apply", { id: rotate, value: replacement })).status, 502);
+  assert.equal(requests.filter(({ method }) => method === "PATCH").length, 1);
+  assert.equal(requests.filter(({ method }) => method === "POST").length, 1);
+  assert.equal(installed, original); // A valid prefix and the previous value both fail.
+  await metadataStatus("Applied · verification failed");
+  const rotation = await store.get(`pending:${target.binding}`);
+  installed = values.get(rotated);
+  assert.equal(installed, replacement);
+  capabilityAvailable = false;
+  restart();
+  await reconcile(rotate, 502); // Exact proof succeeds, while the configured app probe fails.
+  replay = true;
+  capabilityAvailable = true;
+  await reconcile(rotate, 502);
+  assert.equal(requests.some(({ path }) => path === "/health"), false);
+  replay = false;
+  await reconcile(rotate, 200);
+  assert.equal((await store.get(rotation)).credentialProof, undefined);
+  assert.equal(await store.get(`pending:${target.binding}`), undefined);
+  await metadataStatus("Verified");
+  serving = verified;
+  await metadataStatus("Drift detected");
+});
+
+test("verified assignment preserves the credential's existing verification state", async () => {
+  const store = storage();
+  const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
+  let current = state;
+  let probes = 0;
+  vault.provider = {
+    inspect: async () => current,
+    assign: async () => { current = { ...current, applications: [app.name] }; },
+    verifyHealth: async (health) => { assert.deepEqual(health, app.health); probes++; },
+  };
+  const base = "https://vault.example.test";
+  const submit = (path, form) => vault.fetch(new Request(base + path, {
+    method: "POST", body: new URLSearchParams(form), headers: { "Black-Vault-Operator": "operator@example.test" },
+  }));
+  const review = await submit("/review", { action: "assign", binding: target.binding, app: app.name });
+  assert.equal(review.status, 200);
+  const operation = (await review.text()).match(/name="id" value="([^"]+)"/)[1];
+  assert.equal((await submit("/apply", { id: operation })).status, 200);
+  const { credentials, activity } = await (await vault.fetch(new Request(base + "/metadata"))).json();
+  assert.equal(probes, 1);
+  assert.equal(activity[0].status, "Verified");
+  assert.equal(credentials[0].status, "Unverified");
+  assert.deepEqual(credentials[0].applications, [app.name]);
 });

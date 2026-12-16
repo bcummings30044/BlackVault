@@ -20,6 +20,7 @@ export function configuration(env) {
   for (const target of targets) {
     const valid = typeof target.name === "string" && typeof target.script === "string" && script.test(target.script) &&
       id.test(target.workerId) && bindingName.test(target.binding) &&
+      (target.proofBinding === undefined || bindingName.test(target.proofBinding)) &&
       id.test(target.accessApp) && id.test(target.policyId) && Array.isArray(target.apps) && target.apps.every((app) =>
         typeof app.name === "string" && id.test(app.tokenId) && validHealth(app.health)
       );

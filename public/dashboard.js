@@ -26,7 +26,9 @@ function renderBindings() {
     addCell(row, item.worker);
     addCell(row, item.applications.join(", ") || "Unassigned");
     addCell(row, String(item.version));
-    addCell(row, item.status, item.status === "Verified" ? "ok" : "warning");
+    const verified = item.status === "Verified";
+    addCell(row, verified && inventory.stale ? "Verified at last refresh" : item.status,
+      verified && !inventory.stale ? "ok" : "warning");
   }
   if (!filtered.length) {
     const cell = table.insertRow().insertCell();
@@ -39,7 +41,7 @@ function render() {
   const { credentials, checkedAt, stale, activity } = inventory;
   get("credential-count").textContent = credentials.length;
   get("app-count").textContent = new Set(credentials.flatMap(({ applications }) => applications)).size;
-  get("attention-count").textContent = credentials.filter(({ status }) => status !== "Verified").length;
+  get("attention-count").textContent = credentials.filter(({ status }) => stale || status !== "Verified").length;
   freshness.textContent = stale
     ? "Inventory unavailable." + (checkedAt ? " Last successful refresh " + formatTime(checkedAt) + "." : "")
     : "Last refreshed " + formatTime(checkedAt) + ".";
@@ -76,7 +78,12 @@ async function load(update = false) {
     }
     render();
   } catch (error) {
-    freshness.textContent = error.message;
+    if (inventory) {
+      inventory.stale = true;
+      render();
+    } else {
+      freshness.textContent = error.message;
+    }
     freshness.classList.add("warning");
   } finally {
     refresh.disabled = false;

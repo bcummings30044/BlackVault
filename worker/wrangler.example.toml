@@ -15,6 +15,12 @@ class_name = "VaultState"
 tag = "v1"
 new_sqlite_classes = ["VaultState"]
 
+# For a separate acceptance Worker, bind this name in the target's proofBinding.
+# [[services]]
+# binding = "STAGING_CREDENTIAL_VERIFIER"
+# service = "black-vault-isolated-target"
+# entrypoint = "CredentialVerifier"
+
 [vars]
 ADMIN_ORIGIN = "https://black-vault-staging.example.com"
 ADMIN_AUDIENCE = ""

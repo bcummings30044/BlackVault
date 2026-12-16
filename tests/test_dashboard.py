@@ -33,3 +33,21 @@ class MetadataTest(unittest.TestCase):
         self.assertEqual(args[0].get_method(), "GET")
         self.assertEqual(args[0].full_url, "https://black-vault.example.test/metadata")
         self.assertEqual(kwargs["timeout"], 8)
+
+    def test_credential_states_are_projected_without_internal_verification_fields(self):
+        view = Metadata("https://black-vault.example.test", "synthetic-client", "synthetic-secret")
+        statuses = ["Binding missing", "Unverified", "Outcome uncertain",
+                    "Applied · verification pending", "Applied · verification failed", "Verified", "Drift detected"]
+        rows = [{"binding": f"FIXTURE_{index}", "worker": "Staging target",
+                 "applications": [], "version": "fixture-version", "status": status}
+                for index, status in enumerate(statuses)]
+        body = {
+            "credentials": [{**row, "credentialProof": "internal-fixture"} for row in rows],
+            "activity": [], "checkedAt": "2026-12-16T20:00:00Z", "stale": True,
+        }
+        view.opener = Mock()
+        view.opener.open.return_value = io.BytesIO(json.dumps(body).encode())
+
+        snapshot = view.refresh()
+        self.assertEqual(snapshot["credentials"], rows)
+        self.assertTrue(snapshot["stale"])
