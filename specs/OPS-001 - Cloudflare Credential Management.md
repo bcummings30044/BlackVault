@@ -1,8 +1,8 @@
 ---
 id: OPS-001
 title: Cloudflare Credential Management
-status: approved
-version: 0.1.0
+status: in-review
+version: 0.2.0
 ---
 
 # OPS-001 — Cloudflare Credential Management
@@ -68,6 +68,10 @@ Grant an eligible registered application access to the credential's Worker capab
 
 Record a unique operation ID, target, action, operator identity in the trusted audit service, and resulting state. Project only necessary metadata to Ubuntu. Distinguish applied, verified and uncertain outcomes. A repeated submission must never blindly duplicate an uncertain mutation.
 
+### FR-005 — MagicFinder exact credential verification
+
+The MagicFinder quote Worker exposes a named private service-binding entrypoint for Black Vault. It proves the exact stored bytes of `MANA_POOL_CREDENTIAL` for a fresh challenge and reports its own runtime version. The existing quote path, Access policy, limiter and serialized credential format remain compatible. The admin service verifies the attributed Worker version and quote capability before reporting a credential change as verified.
+
 ## Nonfunctional requirements
 
 Keep secret entry, authorization, mutation credentials, privileged code deployment and authoritative audit records off Ubuntu. Require a named operator session at the admin origin and validate authorization server-side. Use independent, scoped Cloudflare API identities for Worker and Access operations. Exclude secret values and authorization material from logs, history, exports and metadata. The dashboard and admin UI support keyboard use and phone layouts.
@@ -117,6 +121,10 @@ Assign an eligible app twice and verify one effective assignment. Attempt to ass
 
 Attempt a write through the Ubuntu origin and verify it is rejected. Check that stale reviews cannot silently change a target and that health failures are visible. With a disposable Cloudflare staging integration, demonstrate independent authentication, scoped permissions, full verification and no secret-value exposure on the Ubuntu origin. Traces to FR-002 through FR-004.
 
+### AC-005 — MagicFinder verifier and quote compatibility
+
+In an authorized isolated integration, verify initial and rotated serialized credentials. Reject the incorrect and prior values, a reused proof, and a proof from a different version. Confirm the authenticated Sol Ring quote meets its existing response contract, unauthorized requests are denied, and the verifier is accessible only through the named binding. Rehearse rollback before production deployment. Traces to FR-005.
+
 ## Assumptions
 
 The first production account, admin hostname, registered Worker and Access policy identifiers, and approved health checks will be supplied through trusted configuration at staging. Black Vault starts with MagicFinder's existing Worker-secret model.
@@ -126,3 +134,5 @@ The first production account, admin hostname, registered Worker and Access polic
 The owner selected the dedicated Cloudflare Worker design and supplied the project code BLCKVLT. The owner approved v0.1.0 at `e43bb97` on 2026-12-15 with ADAP and requested deployment and feature processing.
 
 On 2026-12-16, the owner confirmed ADAP for the accepted v0.1.0 candidate at `4c916644ee394c69f431a69f04d19a1000a6ecaf`. Production deployment belongs to the trusted Windows workstation. Keep the original pending Create and support case #02492402 on hold.
+
+Version 0.2.0 records the MagicFinder integration requirements. The owner requested implementation and local validation. Live acceptance and production deployment require separate authorization.
