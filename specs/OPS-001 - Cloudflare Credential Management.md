@@ -124,3 +124,5 @@ The first production account, admin hostname, registered Worker and Access polic
 ## Approval
 
 The owner selected the dedicated Cloudflare Worker design and supplied the project code BLCKVLT. The owner approved v0.1.0 at `e43bb97` on 2026-12-15 with ADAP and requested deployment and feature processing.
+
+On 2026-12-16, the owner confirmed ADAP for the accepted v0.1.0 candidate at `4c916644ee394c69f431a69f04d19a1000a6ecaf`. Production deployment belongs to the trusted Windows workstation. Keep the original pending Create and support case #02492402 on hold.

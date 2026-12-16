@@ -12,7 +12,7 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Field | Status |
 |---|---|
 | Feature | OPS-001 v0.1.0, Cloudflare Credential Management |
-| Review | Owner approved with ADAP. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) tracks staging and release. |
+| Review | The owner confirmed ADAP on 2026-12-16 for the v0.1.0 candidate at `4c916644ee394c69f431a69f04d19a1000a6ecaf`. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) records the accepted Git revision. |
 | Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `60b877e07034d6cfd57b4aa7bdceea7615c14dee` before the final acceptance review. Use the current PR head. |
 | Earlier Access checks | Windows verified operator sign-in, metadata access with the dashboard identity and denial of that identity at the admin root. Ubuntu1 previously verified the unauthenticated responses. |
 | Windows attribution findings | The original Create remains pending under Cloudflare support case #02492402 and the binding exists. The observed version serves 100% of traffic. Cloudflare's audit record confirms a secret update on the target but supplies neither the operation ID nor resulting version ID. Read-only reconciliation could not establish attribution. |
@@ -32,8 +32,8 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Access and duplicate checks | The isolated target retained one Service Auth policy with the original health rule and only the intended additional identity. Duplicate review reported existing access. The policy count and three journal entries stayed unchanged. |
 | Live dashboard | Windows refreshed the Ubuntu1 dashboard through the port forward at 06:56 UTC. It showed one assigned application, zero needing verification and Verified for Create, Rotate and Assign. |
 | Final Ubuntu1 review | AC-001 through AC-004 passed on the combined staging and fixture evidence. All 19 regression tests and specification checks passed, and Chromium passed at 375 and 1280 pixels. See the [acceptance matrix](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/test-plan.md#final-acceptance-review-on-2026-12-16). |
-| Next owner | **Project owner · Windows trusted workstation** |
-| Next action | Move PR #1 out of draft for final review and code merge. Review the [MagicFinder release and cleanup requirements](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/progress.md#release-and-cleanup) before authorizing production rollout or isolated teardown. The disposable application identity has a 24-hour lifetime. |
+| Next owner | **Windows trusted workstation · ChatGPT Desktop · This computer** |
+| Next action | Pull `main` on the trusted workstation after PR #1 merges. Use read-only preflight to match the production MagicFinder Worker, its credential binding and dedicated Service Auth policy. Confirm the private exact-value verifier, approved capability probe, distinct admin and metadata audiences and rollback baseline. Resume the ADAP rollout from Windows when those prerequisites are confirmed. See the [release requirements](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/progress.md#release-and-cleanup). |
 | Pending | TASK-004 remains open for the first production MagicFinder integration. The original untagged Create and case #02492402 remain on hold. Isolated cleanup remains pending. |
 
 ## Findings and attribution for future writes
