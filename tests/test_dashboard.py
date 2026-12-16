@@ -14,20 +14,37 @@ class MetadataTest(unittest.TestCase):
             "credentials": [{"binding": "STAGING_CREDENTIAL", "worker": "Staging target",
                              "applications": [], "version": "fixture-version",
                              "status": "Applied · verification pending"}],
-            "activity": [{"id": operation, "action": "create", "binding": "STAGING_CREDENTIAL",
-                          "application": None, "status": "Applied · verification pending",
-                          "version": None, "at": "2026-12-15T22:00:00Z",
-                          "actor": "operator@example.test"}],
+            "activity": [
+                {"id": operation, "action": "create", "binding": "STAGING_CREDENTIAL",
+                 "status": "Applied · verification pending", "at": "2026-12-15T22:00:00Z",
+                 "actor": "operator@example.test"},
+                {"id": "fixture-rotate", "action": "rotate", "binding": "STAGING_CREDENTIAL",
+                 "status": "Verified", "version": "fixture-version", "at": "2026-12-15T21:00:00Z"},
+                {"id": "fixture-assign", "action": "assign", "binding": "STAGING_CREDENTIAL",
+                 "application": "Fixture app", "version": None, "status": "Verified", "at": "2026-12-15T20:00:00Z"},
+            ],
             "checkedAt": "2026-12-15T22:00:15Z", "stale": False,
         }
         view.opener = Mock()
-        view.opener.open.side_effect = [io.BytesIO(json.dumps(body).encode()), TimeoutError()]
+        malformed = {**body, "activity": [{"action": "rotate", "binding": "STAGING_CREDENTIAL",
+                                           "status": "Verified"}]}
+        view.opener.open.side_effect = [
+            io.BytesIO(json.dumps(body).encode()), io.BytesIO(json.dumps(malformed).encode()),
+            io.BytesIO(json.dumps(body).encode()), TimeoutError(),
+        ]
 
         fresh = view.refresh()
-        self.assertEqual(fresh["activity"][0]["id"], operation)
+        self.assertEqual(fresh["activity"], [
+            {**{key: value for key, value in body["activity"][0].items() if key != "actor"},
+             "application": None, "version": None},
+            {**body["activity"][1], "application": None},
+            body["activity"][2],
+        ])
         self.assertEqual(fresh["credentials"][0]["status"], "Applied · verification pending")
         self.assertNotIn("actor", fresh["activity"][0])
         self.assertFalse(fresh["stale"])
+        self.assertEqual(view.refresh(), {**fresh, "stale": True})
+        self.assertEqual(view.refresh(), fresh)
         self.assertEqual(view.refresh(), {**fresh, "stale": True})
         args, kwargs = view.opener.open.call_args
         self.assertEqual(args[0].get_method(), "GET")

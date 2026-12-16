@@ -36,11 +36,15 @@ class Metadata:
             with self.opener.open(self.request, timeout=8) as response:
                 body = json.loads(response.read(512000))
             credential_fields = ("binding", "worker", "applications", "version", "status")
-            activity_fields = ("action", "binding", "application", "status", "version", "at")
+            activity_fields = ("action", "binding", "status", "at")
+            optional_activity_fields = ("id", "application", "version")
             self.snapshot = {
                 "credentials": [{field: row[field] for field in credential_fields} for row in body["credentials"]],
                 "activity": [
-                    {**{field: row[field] for field in activity_fields}, "id": row.get("id")}
+                    {
+                        **{field: row[field] for field in activity_fields},
+                        **{field: row.get(field) for field in optional_activity_fields},
+                    }
                     for row in body["activity"]
                 ],
                 "checkedAt": body.get("checkedAt"), "stale": body.get("stale", True),

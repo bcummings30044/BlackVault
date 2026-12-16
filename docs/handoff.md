@@ -13,7 +13,7 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 |---|---|
 | Feature | OPS-001 v0.1.0, Cloudflare Credential Management |
 | Review | Owner approved with ADAP. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) tracks staging and release. |
-| Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `701f1efd1b9387e17809a14b487de1185c6bd1e6` before these changes. Use the current PR head. |
+| Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `a320087cd67a1ff8016f784a32799aa73b546a05` before these changes. Use the current PR head. |
 | Earlier Access checks | Windows verified operator sign-in, metadata access with the dashboard identity and denial of that identity at the admin root. Ubuntu1 previously verified the unauthenticated responses. |
 | Windows attribution findings | The original Create remains pending under Cloudflare support case #02492402 and the binding exists. The observed version serves 100% of traffic. Cloudflare's audit record confirms a secret update on the target but supplies neither the operation ID nor resulting version ID. Read-only reconciliation could not establish attribution. |
 | Ubuntu1 implementation | Create and Rotate require the tagged immediate successor, its secret binding and full traffic before and after health verification. A private service binding proves the exact value for the attributed runtime version with a fresh HMAC challenge. The admin Worker keeps a sealed operation-specific verification key while pending. Reconciliation can retry proof after propagation using provider reads and health probes. The dashboard distinguishes missing, pending, failed, verified, stale and drift states. |
@@ -25,9 +25,12 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Isolated Create | Operation `73a55a6c-07ac-4e16-9ad3-79860eb3fd47` matched version `58e45840-4bb5-40a2-9821-6fd15640ca6f`. Metadata showed verification failed at 06:12:00 UTC and Verified at 06:12:14 after Check provider state. No replay or second deployment occurred. |
 | Isolated Rotate | Operation `1c36f104-9580-4276-bfc7-e030c18dfe8d` matched version `a58013bd-ba15-4570-a2a5-50e8dda580f4`. Both exact-value and capability checks passed. Each operation produced one tagged deployment at 100% traffic. Fresh metadata showed both Verified at 06:12:52 UTC. |
 | Dashboard defect | Both live events omitted `application`. On Windows, dashboard.py retained the stale pre-Create inventory. A fixture reproduced the failure with an absent key and passed with explicit null. Direct metadata remained fresh. |
-| Next owner | **Ubuntu1 · VS Code Remote SSH** |
-| Next action | Handle omitted optional activity fields in dashboard.py. Test missing application and pending events without a version, preserve required-field checks, and verify historical display on refresh failure. Check the isolated inventory on Ubuntu1 with the read-only metadata identity. Use fixtures for transient states. Do not repeat writes or change Access. |
-| Pending | Leave the original untagged Create and case #02492402 untouched. Ubuntu dashboard acceptance, application assignment and production release remain pending. |
+| Ubuntu1 dashboard fix | The metadata parser now projects missing activity `application` and `version` as null. The other existing required activity fields remain required. A malformed response or failed refresh preserves the prior snapshot and marks it stale. |
+| Ubuntu1 dashboard regression | All 6 Python and 13 JavaScript tests passed, along with the specification and whitespace checks. Chromium against the real dashboard handler with synthetic upstream metadata showed both activity rows, accepted the omitted fields and labeled a verified row historical after a simulated refresh failure. |
+| Ubuntu1 isolated read-only check | Unauthenticated GET /metadata on the isolated admin returned HTTP 403. Python urllib reported Cloudflare error 1010. Authenticated dashboard verification is pending because this Ubuntu1 session could not locate the existing scoped metadata identity. The listener at port 18091 is a synthetic preview. |
+| Next owner | **Windows · ChatGPT Desktop · This computer** |
+| Next action | Review the dashboard fix. Identify the existing isolated metadata credential directory or systemd service on Ubuntu1, or make that existing metadata-only identity available through the approved credential store. Share the location with Ubuntu1 so it can run the authenticated GET-only dashboard check. Report whether the normal Python transport reaches fresh metadata. |
+| Pending | The original untagged Create and support case #02492402 remain untouched. Authenticated Ubuntu dashboard acceptance, application assignment and production release remain pending. |
 
 ## Findings and attribution for future writes
 
