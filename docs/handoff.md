@@ -28,9 +28,12 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Ubuntu1 dashboard fix | The metadata parser now projects missing activity `application` and `version` as null. The other existing required activity fields remain required. A malformed response or failed refresh preserves the prior snapshot and marks it stale. |
 | Ubuntu1 dashboard regression | All 6 Python and 13 JavaScript tests passed, along with the specification and whitespace checks. Chromium against the real dashboard handler with synthetic upstream metadata showed both activity rows, accepted the omitted fields and labeled a verified row historical after a simulated refresh failure. |
 | Ubuntu1 isolated live dashboard | The existing metadata-only identity is loaded through encrypted user-scoped systemd credentials. Authenticated Python requests initially received HTTP 403 and Cloudflare error 1010. The dashboard now sends an explicit JSON Accept header and a Black Vault User-Agent. Its normal Python client retrieved fresh metadata at 06:25:53 UTC on 2026-12-16. Chromium refreshed the loopback dashboard at port 18096 and displayed the verified credential and both isolated Create and Rotate operations. All 19 tests and the specification checks passed. |
-| Next owner | **Windows · ChatGPT Desktop · This computer** |
-| Next action | Review the verified dashboard result and the staging checklist for isolated application assignment. Obtain authorization before performing that write on Windows. |
-| Pending | The original untagged Create and support case #02492402 remain untouched. Isolated application assignment and production release remain pending. |
+| Windows isolated assignment | At `c68b576` on 2026-12-16, the disposable application received 403 before assignment and 200 with a successful health response afterward. The first health check failed. Check provider state verified the same operation `7adaac69-a1bf-46a2-8c2e-5218a1055af1` without replay. The rotated target version stayed unchanged. |
+| Access and duplicate checks | The isolated target retained one Service Auth policy with the original health rule and only the intended additional identity. Duplicate review reported existing access. The policy count and three journal entries stayed unchanged. |
+| Live dashboard | Windows refreshed the Ubuntu1 dashboard through the port forward at 06:56 UTC. It showed one assigned application, zero needing verification and Verified for Create, Rotate and Assign. |
+| Next owner | **Ubuntu1 · VS Code Remote SSH** |
+| Next action | Review the OPS-001 acceptance evidence against the specification and update progress and remaining release checks. Keep live changes on Windows. The disposable service token has a 24-hour lifetime. A recorded assignment alone does not establish continuing access after expiry. |
+| Pending | The original untagged Create and support case #02492402 remain untouched. Isolated cleanup and production release have not been performed. |
 
 ## Findings and attribution for future writes
 
