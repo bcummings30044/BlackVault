@@ -7,3 +7,11 @@ Use the existing Worker binding model for the upstream credential and an explici
 The local preview uses separate loopback origins and a synthetic provider. It exposes the workflows without accepting real values. It does not depend on live credentials or change Cloudflare. The first preview keeps only process-local metadata. Production accounts, authentication and an independently hosted admin service require staging validation.
 
 [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Worker roles](https://developers.cloudflare.com/workers/authorization/workers/) · [Cloudflare service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+
+## Credential version attribution
+
+Stage each Create or Rotate with the documented latest-version merge PATCH. Send only the target `env` secret binding and the operation tag, with `deploy=false`. Record the resulting version ID in the existing operation journal before requesting deployment. Read the ID back and require the matching tag, the reviewed baseline's next version number, and the expected secret binding. Use the recorded ID for promotion. A later uploaded version or changed active deployment blocks promotion. After deployment, require 100% traffic for that version before and after the read-only capability health check.
+
+When the write response is lost, reconcile using provider reads and the same tag and baseline succession requirements. Reconciliation leaves the operation pending when attribution or health is unverified and cannot issue a provider write or promote a staged version. Legacy journal entries can read their baseline version number if necessary. The existing untagged entry stays pending under the [recovery procedure](../../docs/handoff.md#recovery-for-the-original-create). Cloudflare's latest-only operation leaves a race with outside writers, so conduct the later staged acceptance in an exclusive change window and preserve the preflight and promotion checks.
+
+[Patch Latest Worker Version](https://developers.cloudflare.com/api/workers/versions/latest/methods/edit/) · [Create Worker Deployment](https://developers.cloudflare.com/api/workers/deployments/methods/create/)

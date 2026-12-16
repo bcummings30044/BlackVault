@@ -38,6 +38,7 @@ function landing(targets, operations) {
 <p>${escape(event.status)} · ${escape(event.at)} · ${escape(event.actor)}</p>
 <p>Operation ID <code>${escape(event.id)}</code></p>
 ${event.unresolved && event.before?.version ? `<p>Reviewed Worker version <code>${escape(event.before.version)}</code></p>` : ""}
+${event.writeVersion ? `<p>Version returned by write <code>${escape(event.writeVersion)}</code></p>` : ""}
 ${event.version ? `<p>Worker version ${escape(event.version)}</p>` : ""}
 ${event.message ? `<p>${escape(event.message)}</p>` : ""}
 ${event.unresolved ? `<form method="post" action="/reconcile">
@@ -167,12 +168,16 @@ export class VaultState {
       throw new OperationError("Reconcile the unresolved operation before writing to this binding.");
     }
     const before = await this.provider.inspect(target);
+    if (action !== "assign" && before.bindingConflict) {
+      throw new OperationError("The reviewed Worker version uses this name for a non-secret binding.");
+    }
     if ((action === "create" && before.exists) || (action !== "create" && !before.exists)) {
       throw new OperationError("The binding state does not match this action. Refresh the inventory.");
     }
     if (app && before.applications.includes(app.name)) return result("This application already has access.");
-    if (!app && !this.provider.fullyActive(before.active, before.version)) {
-      throw new OperationError("The latest version must be the only one serving traffic before updating a credential.");
+    if (!app && (!Number.isSafeInteger(before.versionNumber) ||
+        !this.provider.fullyActive(before.active, before.version))) {
+      throw new OperationError("The latest numbered version must be the only one serving traffic before updating a credential.");
     }
     const review = {
       id: crypto.randomUUID(), action, binding: target.binding, app: app?.name,
@@ -209,7 +214,7 @@ export class VaultState {
     await this.saveEvent(event);
     try {
       if (app) await this.provider.assign(target, app);
-      else await this.provider.changeSecret(target, value, id);
+      else event.writeVersion = await this.provider.changeSecret(target, value, id);
       event.status = "Applied · verification pending";
       await this.saveEvent(event);
     } catch (error) {
@@ -224,7 +229,7 @@ export class VaultState {
     }
     if (!app) {
       try {
-        await this.provider.deploySecret(target, id, current);
+        await this.provider.deploySecret(target, id, current, event.writeVersion);
       } catch {
         return result("The credential was saved. Check the Worker deployment from Recent changes.", 502);
       }
@@ -239,11 +244,14 @@ export class VaultState {
         if (!current.applications.includes(app.name)) throw new OperationError("Access assignment is not confirmed.");
         event.version = current.version;
       } else {
-        event.version = await this.provider.verifySecret(target, event.id, event.before);
+        event.version = await this.provider.verifySecret(target, event.id, event.before, event.writeVersion);
         if (current.version !== event.version) throw new OperationError("Worker version changed during verification.");
       }
       if (!current.exists) throw new OperationError("The credential binding could not be verified.");
       await this.provider.verifyHealth(app?.health ?? target.health);
+      if (!app && !this.provider.fullyActive(await this.provider.active(target), event.version)) {
+        throw new OperationError("The serving Worker version changed during the application health check.");
+      }
       await this.storage.put(`verified:${event.binding}`, current);
       event.status = "Verified";
       event.unresolved = false;

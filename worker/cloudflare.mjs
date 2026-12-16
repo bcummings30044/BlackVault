@@ -43,6 +43,10 @@ function validHealth(health) {
   }
 }
 
+function bindingType(version, name) {
+  return version.env?.[name]?.type ?? version.bindings?.find(({ name: binding }) => binding === name)?.type;
+}
+
 export class Cloudflare {
   constructor(env, fetcher = globalThis.fetch.bind(globalThis)) {
     this.env = env;
@@ -70,9 +74,11 @@ export class Cloudflare {
     return data.result;
   }
 
-  async latest(target) {
-    const version = await this.request(`/workers/workers/${target.workerId}/versions/latest`);
-    if (!id.test(version?.id ?? "")) throw new OperationError("Cloudflare did not identify the Worker version.", 502);
+  async version(target, versionId = "latest") {
+    const version = await this.request(`/workers/workers/${target.workerId}/versions/${versionId}`);
+    if (!id.test(version?.id ?? "") || (versionId !== "latest" && version.id !== versionId)) {
+      throw new OperationError("Cloudflare did not identify the requested Worker version.", 502);
+    }
     return version;
   }
 
@@ -92,12 +98,14 @@ export class Cloudflare {
   async inspect(target) {
     const [secrets, version, versions, policies] = await Promise.all([
       this.request(`/workers/scripts/${target.script}/secrets`),
-      this.latest(target), this.active(target), this.policies(target),
+      this.version(target), this.active(target), this.policies(target),
     ]);
     if (!Array.isArray(secrets)) throw new OperationError("Worker bindings are unavailable.", 502);
+    const type = bindingType(version, target.binding);
     return {
+      ...(type && type !== "secret_text" ? { bindingConflict: true } : {}),
       exists: secrets.some(({ name, type }) => name === target.binding && type === "secret_text"),
-      version: version.id, active: versions,
+      version: version.id, versionNumber: version.number, active: versions,
       applications: target.apps.filter((app) => this.assigned(policies, app)).map(({ name }) => name),
     };
   }
@@ -132,31 +140,47 @@ export class Cloudflare {
   }
 
   async changeSecret(target, value, operation) {
-    await this.request(`/workers/scripts/${target.script}/secrets-bulk`, {
+    const version = await this.request(`/workers/workers/${target.workerId}/versions/latest?deploy=false`, {
       method: "PATCH",
       body: {
-        secrets: { [target.binding]: { name: target.binding, text: value, type: "secret_text" } },
-        version_tags: { "workers/tag": operation },
+        env: { [target.binding]: { text: value, type: "secret_text" } },
+        annotations: { "workers/tag": operation },
       },
     });
+    if (!id.test(version?.id ?? "")) {
+      throw new OperationError("Cloudflare did not return the version ID for the credential write.", 502);
+    }
+    return version.id;
   }
 
-  async taggedVersion(target, operation, before) {
-    const latest = await this.latest(target);
-    if (latest.id === before.version) {
-      throw new OperationError("The latest Worker version still matches the reviewed version.");
+  async taggedVersion(target, operation, before, writeVersion) {
+    const version = await this.version(target, writeVersion);
+    if (version.id === before.version) {
+      throw new OperationError("The Worker version still matches the reviewed version.");
     }
-    if (latest.annotations?.["workers/tag"] !== operation) {
+    if (version.annotations?.["workers/tag"] !== operation) {
       throw new OperationError(
-        `Cloudflare did not identify the version created by this operation. Observed version ${latest.id} has no matching operation tag.`
+        `Cloudflare did not identify the version created by this operation. Observed version ${version.id} has no matching operation tag.`
       );
     }
-    return latest.id;
+
+    // A later merge patch may inherit annotations. Require the reviewed baseline's immediate successor.
+    const reviewedNumber = before.versionNumber ?? (await this.version(target, before.version)).number;
+    if (!Number.isSafeInteger(reviewedNumber) || version.number !== reviewedNumber + 1) {
+      throw new OperationError("The tagged version is not the immediate successor of the reviewed Worker version.");
+    }
+    if (bindingType(version, target.binding) !== "secret_text") {
+      throw new OperationError("The attributed Worker version does not identify the expected secret binding.");
+    }
+    return version.id;
   }
 
-  async deploySecret(target, operation, before) {
-    const version = await this.taggedVersion(target, operation, before);
-    const active = await this.active(target);
+  async deploySecret(target, operation, before, writeVersion) {
+    const version = await this.taggedVersion(target, operation, before, writeVersion);
+    const [active, latest] = await Promise.all([this.active(target), this.version(target)]);
+    if (latest.id !== version) {
+      throw new OperationError("A newer Worker version appeared before deployment.");
+    }
     if (this.fullyActive(active, version)) return;
     if (!this.fullyActive(active, before.version)) {
       throw new OperationError("The active deployment changed while the credential was being saved.");
@@ -166,8 +190,8 @@ export class Cloudflare {
     });
   }
 
-  async verifySecret(target, operation, before) {
-    const version = await this.taggedVersion(target, operation, before);
+  async verifySecret(target, operation, before, writeVersion) {
+    const version = await this.taggedVersion(target, operation, before, writeVersion);
     const versions = await this.active(target);
     if (!this.fullyActive(versions, version)) {
       throw new OperationError("The credential version is not serving all traffic. Verify the Worker deployment.");

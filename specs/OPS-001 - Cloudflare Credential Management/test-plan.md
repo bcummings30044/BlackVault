@@ -33,3 +33,10 @@
 - `python3 -B -m unittest discover -s tests -v` passed five tests. The dashboard fixture retained a pending Create and its operation ID across a failed metadata refresh.
 - `node --test tests/*.test.mjs` passed the three JavaScript test files. The new Worker case verified that a fully deployed version without the matching tag leaves the pending operation unresolved and sends only read requests. Only synthetic provider responses were used.
 - The dashboard module syntax check, specification checker and Git whitespace check passed. Live Cloudflare writes and live reconciliation were **NOT RUN**. The existing pending operation remains available for authorized read-only attribution review.
+
+## Ubuntu1 version attribution on 2026-12-16
+
+- `python3 -B -m unittest discover -s tests -v` passed 5 tests.
+- `node --test tests/*.test.mjs` passed 11 tests. Worker fixtures verified that the version PATCH stages only the chosen binding with an operation tag, the returned version ID is journaled before deployment, and the deployment request uses that exact ID. The tests also cover stale promotion, binding conflicts, a mismatched or inherited tag, lost-response recovery, a traffic change during health verification, and read-only handling of the original untagged Create.
+- `node --check worker/admin.mjs`, `node --check worker/cloudflare.mjs`, `node --input-type=module --check < public/dashboard.js`, `python3 -B tools/check_specs.py specs/` and `git diff --check` passed.
+- Live provider acceptance is **NOT RUN**. Keep the original Create pending and follow the [read-only recovery handoff](../../docs/handoff.md#recovery-for-the-original-create). A separate owner decision is required before an isolated live write-path test.

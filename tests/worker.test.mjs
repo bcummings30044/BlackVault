@@ -15,14 +15,15 @@ const target = {
   accessApp: "f".repeat(32), policyId: "1".repeat(32), health: app.health, apps: [app],
 };
 const state = {
-  exists: true, version: initial, active: [{ version_id: initial, percentage: 100 }], applications: [],
+  exists: true, version: initial, versionNumber: 7, active: [{ version_id: initial, percentage: 100 }], applications: [],
 };
 
 test("Cloudflare request scopes, exact version, policy and provider data projection", async () => {
   const requests = [];
-  let pendingVersion = initial;
+  const versions = new Map([[initial, { id: initial, number: 7 }]]);
+  const unrelatedVersion = "3".repeat(32);
+  let latestVersion = initial;
   let activeVersion = initial;
-  let tag;
   const unrelated = { service_token: { token_id: "2".repeat(32) } };
   let policy = { id: target.policyId, name: "Dedicated staging policy", app_count: 1,
     decision: "non_identity", include: [unrelated] };
@@ -31,14 +32,24 @@ test("Cloudflare request scopes, exact version, policy and provider data project
       const path = new URL(address).pathname;
       requests.push({ path, ...options });
       let result;
-      if (path.endsWith("/secrets-bulk")) {
-        tag = JSON.parse(options.body).version_tags["workers/tag"];
-        pendingVersion = verified;
-        result = {};
+      if (path.endsWith("/versions/latest") && options.method === "PATCH") {
+        assert.equal(new URL(address).search, "?deploy=false");
+        const body = JSON.parse(options.body);
+        assert.deepEqual(body, {
+          env: { [target.binding]: { text: "synthetic-replacement", type: "secret_text" } },
+          annotations: { "workers/tag": "operation-1" },
+        });
+        latestVersion = verified;
+        versions.set(verified, {
+          id: verified, number: 8, annotations: body.annotations,
+          env: { [target.binding]: { type: "secret_text" } },
+        });
+        result = { id: verified };
       } else if (path.endsWith("/secrets")) {
         result = [{ name: target.binding, type: "secret_text", text: "synthetic-should-not-escape" }];
-      } else if (path.endsWith("/latest")) {
-        result = { id: pendingVersion, annotations: { "workers/tag": tag } };
+      } else if (path.includes("/versions/")) {
+        const revision = path.split("/").at(-1);
+        result = versions.get(revision === "latest" ? latestVersion : revision);
       } else if (path.endsWith("/deployments")) {
         if (options.method === "POST") {
           activeVersion = JSON.parse(options.body).versions[0].version_id;
@@ -54,20 +65,36 @@ test("Cloudflare request scopes, exact version, policy and provider data project
     }
   );
   assert.deepEqual(await api.inspect(target), state);
-  await api.changeSecret(target, "synthetic-replacement", "operation-1");
-  await assert.rejects(api.verifySecret(target, "operation-1", state), /not serving all traffic/);
-  await api.deploySecret(target, "operation-1", state);
-  await api.deploySecret(target, "operation-1", state);
-  assert.equal(requests.filter(({ method }) => method === "POST").length, 1);
+  const returnedVersion = await api.changeSecret(target, "synthetic-replacement", "operation-1");
+  assert.equal(returnedVersion, verified);
+  await assert.rejects(api.verifySecret(target, "operation-1", state, returnedVersion), /not serving all traffic/);
+
+  versions.set(unrelatedVersion, { id: unrelatedVersion, number: 9, annotations: versions.get(verified).annotations });
+  latestVersion = unrelatedVersion;
+  await assert.rejects(api.deploySecret(target, "operation-1", state, returnedVersion), /newer Worker version/);
+  await assert.rejects(api.verifySecret(target, "operation-1", state), /immediate successor/);
+  assert.equal(requests.some(({ method }) => method === "POST"), false);
+
+  latestVersion = verified;
+  await api.deploySecret(target, "operation-1", state, returnedVersion);
+  await api.deploySecret(target, "operation-1", state, returnedVersion);
+  const deployments = requests.filter(({ method }) => method === "POST");
+  assert.equal(deployments.length, 1);
+  assert.deepEqual(JSON.parse(deployments[0].body).versions, [{ version_id: returnedVersion, percentage: 100 }]);
+  assert.equal(await api.verifySecret(target, "operation-1", state, returnedVersion), verified);
   assert.equal(await api.verifySecret(target, "operation-1", state), verified);
-  await assert.rejects(api.verifySecret(target, "unrelated", state), /did not identify/);
+  await assert.rejects(api.verifySecret(target, "unrelated", state, returnedVersion), /did not identify/);
+  const exactVersion = versions.get(verified);
+  versions.set(verified, { ...exactVersion, env: {} });
+  await assert.rejects(api.verifySecret(target, "operation-1", state, returnedVersion), /expected secret binding/);
+  versions.set(verified, exactVersion);
   await api.assign(target, app);
   assert.deepEqual((await api.inspect(target)).applications, [app.name]);
   assert.equal(requests.find(({ method }) => method === "PUT").headers.Authorization, "Bearer synthetic-access");
   assert.deepEqual(policy.include, [unrelated, { service_token: { token_id: app.tokenId } }]);
   policy = { ...policy, app_count: 2, include: [unrelated] };
   await assert.rejects(api.assign(target, app), /must be dedicated/);
-  assert.equal(requests.find(({ path }) => path.endsWith("/secrets-bulk")).headers.Authorization, "Bearer synthetic-workers");
+  assert.equal(requests.find(({ method }) => method === "PATCH").headers.Authorization, "Bearer synthetic-workers");
   assert.equal(requests.every(({ redirect }) => redirect === "manual"), true);
 });
 
@@ -122,7 +149,11 @@ test("an ambiguous write is audited once and reconciliation sends no second writ
       live = { ...state, version: verified };
       throw new Error("simulated timeout");
     },
-    verifySecret: async () => verified,
+    verifySecret: async (_target, _operation, _before, writeVersion) => {
+      assert.equal(writeVersion, undefined);
+      return verified;
+    },
+    active: async () => [{ version_id: verified, percentage: 100 }],
     verifyHealth: async () => {},
   };
   const submit = (path, form) => vault.fetch(new Request("https://vault.example.test" + path, {
@@ -160,7 +191,7 @@ test("a pending Create remains visible and a fully deployed untagged version can
   const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
   const operation = "773a8dda-ec47-452a-a5eb-89f2a2f0ffcb";
   const at = "2026-12-15T22:00:00Z";
-  const before = { ...state, exists: false };
+  const before = { exists: false, version: initial, active: state.active, applications: [] };
   const stored = {
     id: operation, action: "create", binding: target.binding, actor: "operator@example.test",
     at, before, registration: JSON.stringify(target), status: "Applied · verification pending", unresolved: true,
@@ -202,4 +233,68 @@ test("a pending Create remains visible and a fully deployed untagged version can
   assert.equal(await store.get(`verified:${target.binding}`), undefined);
   assert.equal(calls.some(({ method }) => method !== "GET"), false);
   assert.equal(calls.some(({ path }) => path === "/health"), false);
+});
+
+test("the write response ID survives a failed deployment and reconciliation never deploys", async () => {
+  const store = storage();
+  const vault = new VaultState({ storage: store }, { CF_ACCOUNT_ID: account, TARGETS: JSON.stringify([target]) });
+  let current = { ...state, exists: false };
+  let deployedVersion = initial;
+  let healthChangesTraffic = false;
+  let writes = 0;
+  let deployments = 0;
+  vault.provider = {
+    inspect: async () => current,
+    fullyActive: (versions, expected) => versions.length === 1 && versions[0].version_id === expected,
+    changeSecret: async () => {
+      writes++;
+      current = { ...state, version: verified, versionNumber: 8 };
+      return verified;
+    },
+    deploySecret: async (_target, operation, _before, writeVersion) => {
+      deployments++;
+      const key = await store.get(`pending:${target.binding}`);
+      const record = await store.get(key);
+      assert.equal(record.id, operation);
+      assert.equal(record.writeVersion, writeVersion);
+      assert.equal(writeVersion, verified);
+      throw new Error("synthetic deployment timeout");
+    },
+    verifySecret: async (_target, _operation, _before, writeVersion) => {
+      assert.equal(writeVersion, verified);
+      if (writeVersion !== deployedVersion) throw new Error("not deployed");
+      return writeVersion;
+    },
+    verifyHealth: async () => {
+      if (healthChangesTraffic) deployedVersion = initial;
+    },
+    active: async () => [{ version_id: deployedVersion, percentage: 100 }],
+  };
+  const submit = (path, form) => vault.fetch(new Request("https://vault.example.test" + path, {
+    method: "POST", body: new URLSearchParams(form), headers: { "Black-Vault-Operator": "operator@example.test" },
+  }));
+  current = { ...current, bindingConflict: true };
+  assert.equal((await submit("/review", { action: "create", binding: target.binding })).status, 409);
+  assert.equal(writes, 0);
+  current = { ...state, exists: false };
+  const review = await submit("/review", { action: "create", binding: target.binding });
+  assert.equal(review.status, 200);
+  const operation = (await review.text()).match(/name="id" value="([^"]+)"/)[1];
+  assert.equal((await submit("/apply", { id: operation, value: "synthetic-value" })).status, 502);
+  const pending = await store.get(`pending:${target.binding}`);
+  assert.equal((await store.get(pending)).writeVersion, verified);
+  assert.doesNotMatch(JSON.stringify(await store.get(pending)), /synthetic-value/);
+  assert.equal((await submit("/reconcile", { id: operation })).status, 502);
+  assert.equal(await store.get(`pending:${target.binding}`), pending);
+  deployedVersion = verified;
+  healthChangesTraffic = true;
+  assert.equal((await submit("/reconcile", { id: operation })).status, 502);
+  assert.equal(await store.get(`pending:${target.binding}`), pending);
+  assert.equal(await store.get(`verified:${target.binding}`), undefined);
+  deployedVersion = verified;
+  healthChangesTraffic = false;
+  assert.equal((await submit("/reconcile", { id: operation })).status, 200);
+  assert.equal(await store.get(`pending:${target.binding}`), undefined);
+  assert.equal(writes, 1);
+  assert.equal(deployments, 1);
 });
