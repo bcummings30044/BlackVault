@@ -27,7 +27,12 @@ class Metadata:
         self.snapshot = {"credentials": [], "activity": [], "stale": True}
         self.request = Request(
             admin_origin + "/metadata",
-            headers={"CF-Access-Client-Id": client_id, "CF-Access-Client-Secret": client_secret},
+            headers={
+                "Accept": "application/json",
+                "User-Agent": "BlackVault-Dashboard/0.1",
+                "CF-Access-Client-Id": client_id,
+                "CF-Access-Client-Secret": client_secret,
+            },
         )
         self.opener = build_opener(NoRedirect())
 

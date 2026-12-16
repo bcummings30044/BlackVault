@@ -49,6 +49,8 @@ class MetadataTest(unittest.TestCase):
         args, kwargs = view.opener.open.call_args
         self.assertEqual(args[0].get_method(), "GET")
         self.assertEqual(args[0].full_url, "https://black-vault.example.test/metadata")
+        self.assertEqual(args[0].get_header("Accept"), "application/json")
+        self.assertEqual(args[0].get_header("User-agent"), "BlackVault-Dashboard/0.1")
         self.assertEqual(kwargs["timeout"], 8)
 
     def test_credential_states_are_projected_without_internal_verification_fields(self):
