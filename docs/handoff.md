@@ -11,9 +11,9 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 
 | Field | Status |
 |---|---|
-| Feature | OPS-001 v0.1.0, Cloudflare Credential Management |
-| Review | The owner confirmed ADAP on 2026-12-16 for the v0.1.0 candidate at `4c916644ee394c69f431a69f04d19a1000a6ecaf`. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) records the accepted Git revision. |
-| Branch | `feature/credential-management`. Ubuntu1 fast-forwarded to and confirmed Windows handoff `60b877e07034d6cfd57b4aa7bdceea7615c14dee` before the final acceptance review. Use the current PR head. |
+| Feature | OPS-001 v0.2.0, MagicFinder production integration candidate |
+| Review | The owner gave ADAP on 2026-12-18 for the v0.2.0 credential manager candidate at Black Vault revision `947ba7471432812733d90468c012998412ad1988` and MagicFinder verifier revision `7aed738d2ee44ac461a99b8940bc16dcd8b70aa4`. [PR #1](https://github.com/bcummings30044/BlackVault/pull/1) records the earlier v0.1.0 acceptance. |
+| Branch | Black Vault `feature/magicfinder-production-integration` from merged OPS-001 v0.1.0. The separate MagicFinder implementation is commit `7aed738d2ee44ac461a99b8940bc16dcd8b70aa4`. |
 | Earlier Access checks | Windows verified operator sign-in, metadata access with the dashboard identity and denial of that identity at the admin root. Ubuntu1 previously verified the unauthenticated responses. |
 | Windows attribution findings | The original Create remains pending under Cloudflare support case #02492402 and the binding exists. The observed version serves 100% of traffic. Cloudflare's audit record confirms a secret update on the target but supplies neither the operation ID nor resulting version ID. Read-only reconciliation could not establish attribution. |
 | Ubuntu1 implementation | Create and Rotate require the tagged immediate successor, its secret binding and full traffic before and after health verification. A private service binding proves the exact value for the attributed runtime version with a fresh HMAC challenge. The admin Worker keeps a sealed operation-specific verification key while pending. Reconciliation can retry proof after propagation using provider reads and health probes. The dashboard distinguishes missing, pending, failed, verified, stale and drift states. |
@@ -32,9 +32,12 @@ Black Vault uses [one GitHub repository](https://github.com/bcummings30044/Black
 | Access and duplicate checks | The isolated target retained one Service Auth policy with the original health rule and only the intended additional identity. Duplicate review reported existing access. The policy count and three journal entries stayed unchanged. |
 | Live dashboard | Windows refreshed the Ubuntu1 dashboard through the port forward at 06:56 UTC. It showed one assigned application, zero needing verification and Verified for Create, Rotate and Assign. |
 | Final Ubuntu1 review | AC-001 through AC-004 passed on the combined staging and fixture evidence. All 19 regression tests and specification checks passed, and Chromium passed at 375 and 1280 pixels. See the [acceptance matrix](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/test-plan.md#final-acceptance-review-on-2026-12-16). |
+| Production preflight | Windows confirmed `magicfinder-mana-pool-quote`, `MANA_POOL_CREDENTIAL`, version 11 at 100%, the dedicated Service Auth policy and a successful authenticated Sol Ring quote. The deployed version lacks the private verifier. |
+| Ubuntu1 verifier candidate | Local workerd accepted the correct and rotated synthetic credentials through the real Black Vault verification client and rejected the old value and wrong version. Existing MagicFinder quote and Access tests, Black Vault regressions and the Wrangler dry build passed. |
+| Ubuntu1 ADAP checks, 2026-12-18 | All 6 Python and 13 JavaScript Black Vault tests passed, along with 4 MagicFinder proof tests and 8 quote Worker tests. Ubuntu1 confirmed the Windows transfer patch matches the reviewed verifier commit. These checks used synthetic data. |
 | Next owner | **Windows trusted workstation · ChatGPT Desktop · This computer** |
-| Next action | Pull `main` on the trusted workstation after PR #1 merges. Use read-only preflight to match the production MagicFinder Worker, its credential binding and dedicated Service Auth policy. Confirm the private exact-value verifier, approved capability probe, distinct admin and metadata audiences and rollback baseline. Resume the ADAP rollout from Windows when those prerequisites are confirmed. See the [release requirements](../specs/OPS-001%20-%20Cloudflare%20Credential%20Management/progress.md#release-and-cleanup). |
-| Pending | TASK-004 remains open for the first production MagicFinder integration. The original untagged Create and case #02492402 remain on hold. Isolated cleanup remains pending. |
+| Next action | Transfer the reviewed verifier patch and run isolated Cloudflare acceptance and the rollback rehearsal for TASK-004B under the owner's ADAP. Follow the [acceptance and rollback plan](magicfinder-release.md) and record the results on the feature PR. Production deployment requires successful isolated acceptance and separate authorization. |
+| Pending | TASK-004 remains open for authorized Cloudflare acceptance and production release. The original Create and case #02492402 remain a separate historical investigation. Preserve the original journal and its evidence. |
 
 ## Findings and attribution for future writes
 

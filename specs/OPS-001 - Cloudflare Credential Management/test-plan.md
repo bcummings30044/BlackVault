@@ -67,3 +67,11 @@ Commands rerun on Ubuntu1 during final review:
 - `python3 -B tools/check_specs.py specs/`, `git diff --check`, `node --check` for every Worker module and `node --input-type=module --check < public/dashboard.js` passed.
 
 Production MagicFinder acceptance and staging cleanup were **NOT RUN**. The final review used recorded live evidence and reran local checks. The isolated journal, original pending Create and support case #02492402 were preserved.
+
+## MagicFinder verifier candidate
+
+- TEST-005 maps to AC-005. `node tests/credential-proof.test.mjs` passed four tests for a known Black Vault proof vector, wrong value, exact JSON formatting, rotation, operation and runtime version attribution, challenge changes, malformed inputs and absence of an HTTP proof path.
+- `node tests/credential-store-worker.test.mjs` passed eight existing tests covering authorization, input and rate limits, credential validation and quote behavior. `node --test --test-reporter=dot tests/*.test.mjs` passed the MagicFinder JavaScript regression suite. `python3 -B -m unittest discover -s tests -p 'test_mana_pool*.py' -v` passed seven Mana Pool tests.
+- A two-version local workerd fixture called the MagicFinder entrypoint via named service bindings from the actual Black Vault verification client. It accepted the original and rotated expected values, rejected the old value and wrong runtime version, and denied an unauthenticated HTTP proof request. The fixture used version metadata and synthetic values at compatibility date 2026-12-01.
+- Wrangler 4.169.1 `versions upload --dry-run --config ops/credential-store/wrangler.toml` bundled the candidate and reported the rate limiter and version metadata binding. Both repository specification checks passed. The complete Black Vault regression suite passed six Python and 13 Node tests.
+- Isolated Cloudflare acceptance, production deployment and live rollback are **NOT RUN** for this candidate. Follow the [Windows procedure](../../docs/magicfinder-release.md) after authorization.

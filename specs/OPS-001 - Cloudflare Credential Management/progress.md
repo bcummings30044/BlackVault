@@ -35,3 +35,9 @@ PR #1 is ready to leave draft for final owner review and a code merge. GitHub re
 - Preserve the isolated acceptance evidence. After separate cleanup authorization, review dependencies and retire the disposable Workers and journal, custom domains or routes, Access applications and dedicated policies, test identities and any temporary deployment API tokens. Confirm expired credentials are retired. A policy entry can remain after token expiry. On Ubuntu1, retire the isolated dashboard service and its encrypted test metadata credentials once the isolated endpoint is no longer needed. Keep shared and original staging resources out of the cleanup scope.
 
 The owner confirmed ADAP for reviewed revision `4c91664` on 2026-12-16. PR #1 tracks Git publication. TASK-004 remains open for the trusted workstation. The tracked verifier and deployment helper cover disposable staging. The trusted workstation must confirm the production MagicFinder target and its private verifier before any production operation.
+
+## MagicFinder verifier candidate
+
+Windows confirmed production version 11 and the existing Sol Ring quote contract. The verifier candidate is MagicFinder commit `7aed738d2ee44ac461a99b8940bc16dcd8b70aa4`. Ubuntu1 tested the named entrypoint with Black Vault's actual verification client in local workerd, with correct, incorrect and rotated synthetic credentials and mismatched runtime versions. See the [deployment and rollback plan](../../docs/magicfinder-release.md). Preserve the original pending Create and support case #02492402.
+
+On 2026-12-18 the owner gave ADAP for v0.2.0 at Black Vault revision `947ba74` with MagicFinder verifier revision `7aed738`. Ubuntu1 reran the Black Vault and MagicFinder fixture tests. The trusted Windows workstation owns TASK-004B isolated acceptance and the rollback rehearsal. TASK-004C requires passing TASK-004B and separate production authorization.
