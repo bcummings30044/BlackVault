@@ -9,4 +9,4 @@
 - [x] TASK-004A Confirm the MagicFinder baseline, implement the private verifier and run local interoperability checks for AC-005.
 - [x] TASK-004B Run isolated Cloudflare acceptance and rehearse rollback on Windows under the 2026-12-18 ADAP. [Windows evidence](test-plan.md#isolated-cloudflare-acceptance-on-2026-12-18).
 - [x] TASK-004C After TASK-004B passes and production authorization is granted, roll out the approved candidate on Windows and verify the production quote, Access boundary and metadata projection.
-- [ ] Follow up on Ubuntu1 with a production dashboard refresh using only the metadata identity. See the [handoff](../../docs/handoff.md).
+- [x] Verify the [Ubuntu1 production dashboard refresh](test-plan.md#ubuntu1-production-dashboard-on-2026-12-18) using only the metadata identity.

@@ -138,3 +138,11 @@ Windows verified the release folder against MagicFinder `7aed738` and the admin 
 | Dashboard client | The unmodified Python `Metadata.refresh()` client on Windows retrieved the expected production record at 02:39:23 UTC using the default resolver. This check did not change or verify the Ubuntu1 service. |
 
 Cloudflare denied the secret-binding list to the initial Worker metadata reader and hid policy includes from the application reader. After owner approval, Windows added content read access on the single quote Worker and read access on the single dedicated policy. All four provider reads passed. The production admin holds only those two read-only API identities. No production credential or application assignment was changed.
+
+### Ubuntu1 production dashboard on 2026-12-18
+
+Ubuntu1 reported the separate production user service enabled and active. It runs a copy of the dashboard files from `947ba74` and loads encrypted user-scoped systemd credentials. The isolated dashboard remains separate.
+
+- Ubuntu1 received 403 for anonymous GET /metadata. The metadata identity received 200 for GET /metadata and 403 for GET /, POST /review and POST /metadata. The dashboard returned 404 for POST /api/apply.
+- Ubuntu1 loaded fresh inventory at 02:47:20 UTC. POST /api/refresh returned 200 and advanced the timestamp to 02:47:22 UTC. The responses excluded both metadata identity values.
+- Windows Chrome refreshed the forwarded dashboard at 02:47:55 UTC. It displayed one binding, one application, the production version 12 ID, Unverified and no recorded changes. The production admin link pointed to the independent admin origin.
