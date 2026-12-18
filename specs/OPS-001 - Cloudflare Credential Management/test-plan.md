@@ -75,3 +75,14 @@ Production MagicFinder acceptance and staging cleanup were **NOT RUN**. The fina
 - A two-version local workerd fixture called the MagicFinder entrypoint via named service bindings from the actual Black Vault verification client. It accepted the original and rotated expected values, rejected the old value and wrong runtime version, and denied an unauthenticated HTTP proof request. The fixture used version metadata and synthetic values at compatibility date 2026-12-01.
 - Wrangler 4.169.1 `versions upload --dry-run --config ops/credential-store/wrangler.toml` bundled the candidate and reported the rate limiter and version metadata binding. Both repository specification checks passed. The complete Black Vault regression suite passed six Python and 13 Node tests.
 - Isolated Cloudflare acceptance, production deployment and live rollback are **NOT RUN** for this candidate. Follow the [Windows procedure](../../docs/magicfinder-release.md) after authorization.
+
+### Windows TASK-004B
+
+Windows verified the transfer digest and Git objects, then reproduced commit `7aed738` from `aee85cc` using `git am`. The default quote handler was unchanged.
+
+- `node tests/credential-proof.test.mjs` passed 4/4 and `node tests/credential-store-worker.test.mjs` passed 8/8.
+- `wrangler versions upload --dry-run --config ops/credential-store/wrangler.toml` passed with Wrangler 4.169.1. The build included the limiter and version metadata. No version was uploaded.
+- `node interop.mjs` ran a temporary adaptation of the Black Vault Create and Rotate fixture with MagicFinder's proof function, quote handler and synthetic JSON credentials. The simulated provider returned a Sol Ring quote after each change. A forced failure recovered through reconciliation without another version or deployment write. The fixture checked projected metadata for synthetic values and proof fields.
+- `node rollback.mjs` ran a temporary Windows simulation. The rotated proof passed. The previous value, changed serialization, wrong version and replay failed. After detaching the simulated verifier and switching to the pinned baseline handler with the same replacement value, the authenticated quote matched. Both handlers returned 403 without the simulated audience, 404 for the authenticated proof path and 200 for the authenticated quote.
+
+These temporary checks used in-process calls, simulated Access context and stubbed provider responses. Live Access, named RPC, credential operations, traffic, metadata and Wrangler rollback remain unverified. TASK-004B and AC-005 remain open.
