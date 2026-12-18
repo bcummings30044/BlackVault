@@ -74,7 +74,7 @@ Production MagicFinder acceptance and staging cleanup were **NOT RUN**. The fina
 - `node tests/credential-store-worker.test.mjs` passed eight existing tests covering authorization, input and rate limits, credential validation and quote behavior. `node --test --test-reporter=dot tests/*.test.mjs` passed the MagicFinder JavaScript regression suite. `python3 -B -m unittest discover -s tests -p 'test_mana_pool*.py' -v` passed seven Mana Pool tests.
 - A two-version local workerd fixture called the MagicFinder entrypoint via named service bindings from the actual Black Vault verification client. It accepted the original and rotated expected values, rejected the old value and wrong runtime version, and denied an unauthenticated HTTP proof request. The fixture used version metadata and synthetic values at compatibility date 2026-12-01.
 - Wrangler 4.169.1 `versions upload --dry-run --config ops/credential-store/wrangler.toml` bundled the candidate and reported the rate limiter and version metadata binding. Both repository specification checks passed. The complete Black Vault regression suite passed six Python and 13 Node tests.
-- Isolated Cloudflare acceptance, production deployment and live rollback are **NOT RUN** for this candidate. Follow the [Windows procedure](../../docs/magicfinder-release.md) after authorization.
+- Ubuntu1 left live acceptance and rollback to Windows. Production deployment remains **NOT RUN**.
 
 ### Windows TASK-004B
 
@@ -85,4 +85,20 @@ Windows verified the transfer digest and Git objects, then reproduced commit `7a
 - `node interop.mjs` ran a temporary adaptation of the Black Vault Create and Rotate fixture with MagicFinder's proof function, quote handler and synthetic JSON credentials. The simulated provider returned a Sol Ring quote after each change. A forced failure recovered through reconciliation without another version or deployment write. The fixture checked projected metadata for synthetic values and proof fields.
 - `node rollback.mjs` ran a temporary Windows simulation. The rotated proof passed. The previous value, changed serialization, wrong version and replay failed. After detaching the simulated verifier and switching to the pinned baseline handler with the same replacement value, the authenticated quote matched. Both handlers returned 403 without the simulated audience, 404 for the authenticated proof path and 200 for the authenticated quote.
 
-These temporary checks used in-process calls, simulated Access context and stubbed provider responses. Live Access, named RPC, credential operations, traffic, metadata and Wrangler rollback remain unverified. TASK-004B and AC-005 remain open.
+These temporary checks used in-process calls, simulated Access context and stubbed provider responses. Windows subsequently ran the live checks below.
+
+### Isolated Cloudflare acceptance on 2026-12-18
+
+**TASK-004B / TEST-005 / AC-005 passed.** Windows ran Black Vault `947ba74` and MagicFinder `7aed738` on separate disposable Workers with a fresh journal, separate Access audiences and a dedicated rate limiter. The operator used the authenticated admin review and apply endpoints through Cloudflare Access on Windows. The initial metadata response showed Binding missing and no activity. The quote returned 502 for the absent credential.
+
+| Step | Operation ID and matching version tag | Serving quote version | Result |
+|---|---|---|---|
+| Before Create | None | 2 · `608f78dd-9a6e-4e41-8bac-8981e8151038` | No secret binding, 100% traffic |
+| Create | `195506b3-fd2f-4456-ba83-49bf609ba4bf` | 3 · `40c112fa-e6fd-482a-9c82-0162dad0a986` | Verified, one deployment, 100%, quote 200 |
+| Rotate | `ce0e9e79-a9d2-4bcc-a88e-ea9208a39d13` | 4 · `2c6c4fe3-88bb-4351-aacf-686dd838be46` | Verified, one deployment, 100%, quote 200 |
+
+Both reviews and both first applies returned 200. Each immediate successor had the expected secret binding. Neither operation needed reconciliation. Windows checked the authenticated Sol Ring response for a numeric cost, nonempty groups and no unfilled cards. The metadata identity received 200 on GET /metadata and 403 on GET / and POST /review. The quote identity received 403 on metadata. Anonymous and metadata requests to POST /quote returned 403. An authenticated request to /proof returned 404. Fresh projections contained neither submitted credentials nor proof material.
+
+Windows ran the Black Vault verifier client through Wrangler's remote service binding to the named entrypoint. An initial local-only lookup could not reach the deployed Worker. With the remote binding active, versions 3 and 4 each accepted fresh proofs and rejected a replay and a different expected version. Version 3 rejected changed JSON whitespace. Version 4 rejected the previous value and accepted the replacement. The probe made no credential writes.
+
+**Rollback passed.** Windows detached the admin binding first and confirmed the journal remained attached. The pre-verifier handler from `aee85cc` served a successful quote as version 5, `6c56afa0-9ee0-4972-bd44-4066ddd29414`, retaining the rotated credential. The verifier build on version 6, `33f832d3-daad-4169-b2f1-8d701913cfc8`, confirmed the replacement again. Windows ran `wrangler rollback` to version 5 and confirmed 100% traffic, a successful authenticated quote, unchanged dedicated Service Auth rule, the same denials and no HTTP proof route. Version 6 remained the latest upload. Both events stayed Verified, while inventory correctly showed Drift detected after the serving version changed. No production change was made.
