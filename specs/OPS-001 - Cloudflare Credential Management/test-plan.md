@@ -74,7 +74,7 @@ Production MagicFinder acceptance and staging cleanup were **NOT RUN**. The fina
 - `node tests/credential-store-worker.test.mjs` passed eight existing tests covering authorization, input and rate limits, credential validation and quote behavior. `node --test --test-reporter=dot tests/*.test.mjs` passed the MagicFinder JavaScript regression suite. `python3 -B -m unittest discover -s tests -p 'test_mana_pool*.py' -v` passed seven Mana Pool tests.
 - A two-version local workerd fixture called the MagicFinder entrypoint via named service bindings from the actual Black Vault verification client. It accepted the original and rotated expected values, rejected the old value and wrong runtime version, and denied an unauthenticated HTTP proof request. The fixture used version metadata and synthetic values at compatibility date 2026-12-01.
 - Wrangler 4.169.1 `versions upload --dry-run --config ops/credential-store/wrangler.toml` bundled the candidate and reported the rate limiter and version metadata binding. Both repository specification checks passed. The complete Black Vault regression suite passed six Python and 13 Node tests.
-- Ubuntu1 left live acceptance and rollback to Windows. Production deployment remains **NOT RUN**.
+- Ubuntu1 left live acceptance, rollback and production deployment to Windows. Results follow below.
 
 ### Windows TASK-004B
 
@@ -119,4 +119,22 @@ Windows verified the three release modules against MagicFinder `7aed738`. The [r
 
 Windows created two production Access applications and independently read back both applications and their policies. The root has a single named operator. The exact `/metadata` destination has one Service Auth rule for a new 90-day dashboard identity. Only that policy references the identity. Each policy is attached to one application. The audiences are distinct from each other and from staging. Neither destination had overrides or preflight bypass. The service credential was encrypted on Windows and its local readback matched the issued identity.
 
-**Configuration verified, live endpoint checks pending.** No DNS change, Worker upload or deployment occurred. After deployment, verify operator sign-in and a fresh dashboard GET /metadata. Confirm the dashboard identity cannot access the admin root, submit POST /review or POST /metadata, and that anonymous requests are denied. Confirm the production dashboard receives only the approved projection. TASK-004C remains open.
+This configuration step ended before DNS changes or deployment. The owner subsequently authorized the production release and scoped read-only inventory identities.
+
+### Windows production rollout on 2026-12-18
+
+Windows verified the release folder against MagicFinder `7aed738` and the admin runtime against Black Vault `947ba74`. Wrangler 4.169.1 passed both dry builds. The existing Access identity returned a valid Sol Ring quote on version 11 before upload.
+
+| Production check | Observed result |
+|---|---|
+| Staged version | `wrangler versions upload` retained the credential binding, audience and limiter. Both version APIs confirmed version 12, `f697de28-f68b-4d49-a048-c723b250dd5a`. The named handler was `CredentialVerifier.prove` and the fourth binding was runtime metadata. The deployment record still showed version 11 at 100%. |
+| Promotion | `wrangler versions deploy` promoted exactly version 12 to 100%. Windows confirmed the deployment, workers.dev setting, disabled previews and unchanged Service Auth policy. |
+| Quote and proof paths | Authenticated POST /quote returned 200 with Sol Ring filled, a positive cost and matching subtotal plus shipping. Authenticated POST /proof returned 404. Anonymous POST requests to both paths returned 403. |
+| Private verifier | Two fresh challenges through a remote named service binding produced distinct, well-formed responses identifying the serving version. This confirmed the runtime and binding. It did not compare the existing production credential with a known value. |
+| Black Vault | Admin version `92a153d8-4fba-4a5c-a36c-cb9d45226ca4` served 100% behind the dedicated Access hostname. Windows verified the journal, named binding and distinct audiences. No admin workers.dev or preview endpoint was enabled. |
+| Access boundary | Anonymous GET / redirected to Access. Anonymous GET /metadata returned 403. The dashboard identity received 403 on GET /, POST /review and POST /metadata. |
+| Operator | After Windows DNS propagation, Chrome reached the production admin origin with the existing operator session. The page showed the expected Worker, binding, application and empty journal. No change was submitted. |
+| Projection | The dashboard identity received 200 on GET /metadata. The fresh, field-checked projection showed one assigned application, version 12, an empty journal and no credential or proof material. The existing binding is Unverified because no Black Vault operation has verified its exact value in this journal. |
+| Dashboard client | The unmodified Python `Metadata.refresh()` client on Windows retrieved the expected production record at 02:39:23 UTC using the default resolver. This check did not change or verify the Ubuntu1 service. |
+
+Cloudflare denied the secret-binding list to the initial Worker metadata reader and hid policy includes from the application reader. After owner approval, Windows added content read access on the single quote Worker and read access on the single dedicated policy. All four provider reads passed. The production admin holds only those two read-only API identities. No production credential or application assignment was changed.

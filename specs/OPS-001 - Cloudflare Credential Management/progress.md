@@ -42,4 +42,6 @@ Windows confirmed production version 11 and the existing Sol Ring quote contract
 
 On 2026-12-18 the owner gave ADAP for v0.2.0 at Black Vault revision `947ba74` with MagicFinder verifier revision `7aed738`. Ubuntu1 reran the Black Vault and MagicFinder fixture tests. The trusted Windows workstation owns TASK-004B isolated acceptance and the rollback rehearsal. TASK-004C requires passing TASK-004B and separate production authorization.
 
-Windows completed [TASK-004B and AC-005](test-plan.md#isolated-cloudflare-acceptance-on-2026-12-18) on 2026-12-18 UTC. Both live operations verified and the isolated rollback passed. The disposable admin verifier remains detached. Retain the journal and test resources pending cleanup authorization. TASK-004C has no production authorization.
+Windows completed [TASK-004B and AC-005](test-plan.md#isolated-cloudflare-acceptance-on-2026-12-18) on 2026-12-18 UTC. Both live operations verified and the isolated rollback passed. The disposable admin verifier remains detached. Retain the journal and test resources pending cleanup authorization.
+
+The owner separately authorized TASK-004C production deployment on 2026-12-18 UTC. Windows [deployed the verifier and read-only admin service](test-plan.md#windows-production-rollout-on-2026-12-18). The existing MagicFinder credential and Service Auth assignment were preserved. Production inventory reads are enabled. Credential changes remain disabled and require separate authorization.
