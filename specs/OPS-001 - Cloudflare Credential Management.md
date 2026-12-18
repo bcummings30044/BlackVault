@@ -1,7 +1,7 @@
 ---
 id: OPS-001
 title: Cloudflare Credential Management
-status: in-review
+status: approved
 version: 0.2.0
 ---
 
@@ -135,4 +135,4 @@ The owner selected the dedicated Cloudflare Worker design and supplied the proje
 
 On 2026-12-16, the owner confirmed ADAP for the accepted v0.1.0 candidate at `4c916644ee394c69f431a69f04d19a1000a6ecaf`. Production deployment belongs to the trusted Windows workstation. Keep the original pending Create and support case #02492402 on hold.
 
-Version 0.2.0 records the MagicFinder integration requirements. The owner requested implementation and local validation. Live acceptance and production deployment require separate authorization.
+On 2026-12-18, the owner gave ADAP for the v0.2.0 credential manager candidate at Black Vault revision `947ba7471432812733d90468c012998412ad1988` and MagicFinder verifier revision `7aed738d2ee44ac461a99b8940bc16dcd8b70aa4`. The trusted Windows workstation owns isolated Cloudflare acceptance and the rollback rehearsal. Production rollout requires successful isolated acceptance and separate authorization.

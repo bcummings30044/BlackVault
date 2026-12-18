@@ -4,11 +4,11 @@ Windows preflight confirmed that `magicfinder-mana-pool-quote` uses `MANA_POOL_C
 
 The MagicFinder candidate is based on `aee85cc25ac774072760fc591876a67677daefc1`. Its production quote handler and original Wrangler configuration match the source at `954663b`, which carries the version 11 release evidence. The candidate adds the named `CredentialVerifier` entrypoint and `CF_VERSION_METADATA` binding. The default quote handler continues to enforce the existing Access audience, POST `/quote` contract and rate limiter. The named entrypoint proves the exact UTF-8 bytes of the stored JSON, including formatting, and includes the runtime version ID. It supports no public proof path. [Cloudflare named service bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) · [Worker version metadata](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/)
 
-All live actions below belong to the trusted Windows workstation after separate authorization. Keep provider credentials, operator tokens, account-local configuration and any diagnostic payloads on the trusted side. Support case #02492402 and the original pending Create remain separate from this release.
+The owner gave ADAP on 2026-12-18. Run isolated acceptance and rehearse rollback on the trusted Windows workstation. Obtain separate production authorization after isolated acceptance passes. Keep provider credentials, operator tokens, account-local configuration and any diagnostic payloads on the trusted side. Preserve support case #02492402 and the original pending Create.
 
 ## Windows review checkout
 
-The implementation commit is in an Ubuntu1 review checkout. Transfer the provided `magicfinder-private-verifier.patch` to Windows. In a clean MagicFinder clone, create a review branch from `aee85cc25ac774072760fc591876a67677daefc1` and apply the patch with `git am`. The patch applies cleanly to that baseline. Run `node tests/credential-proof.test.mjs` and `node tests/credential-store-worker.test.mjs` before requesting isolated acceptance authorization.
+The implementation commit is in an Ubuntu1 review checkout. Transfer `/tmp/blackvault-windows-handoff.4tZE8T/magicfinder-private-verifier.patch` to Windows over the existing Ubuntu1 SSH connection. Verify its SHA-256 is `0791e21a7e696c71d5569c908a9e206f3aaa4e4d4913434293acfae972b1337b`. In a clean MagicFinder clone, create a review branch from `aee85cc25ac774072760fc591876a67677daefc1` and apply the patch with `git am`. Run `node tests/credential-proof.test.mjs` and `node tests/credential-store-worker.test.mjs` before isolated acceptance.
 
 ## Isolated acceptance
 

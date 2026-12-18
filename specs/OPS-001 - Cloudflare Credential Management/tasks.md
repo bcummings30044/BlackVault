@@ -7,5 +7,5 @@
 - [ ] TASK-004 Release the approved revision from the trusted workstation and verify the first production integration with MagicFinder. Complete the production configuration and smoke checks in the [release notes](progress.md#release-and-cleanup).
 
 - [x] TASK-004A Confirm the MagicFinder baseline, implement the private verifier and run local interoperability checks for AC-005.
-- [ ] TASK-004B Run isolated Cloudflare acceptance and rehearse rollback on Windows after authorization.
-- [ ] TASK-004C Roll out the approved candidate on Windows and verify the production quote, Access boundary and metadata projection after authorization.
+- [ ] TASK-004B Run isolated Cloudflare acceptance and rehearse rollback on Windows under the 2026-12-18 ADAP.
+- [ ] TASK-004C After TASK-004B passes and production authorization is granted, roll out the approved candidate on Windows and verify the production quote, Access boundary and metadata projection.
