@@ -146,3 +146,11 @@ Ubuntu1 reported the separate production user service enabled and active. It run
 - Ubuntu1 received 403 for anonymous GET /metadata. The metadata identity received 200 for GET /metadata and 403 for GET /, POST /review and POST /metadata. The dashboard returned 404 for POST /api/apply.
 - Ubuntu1 loaded fresh inventory at 02:47:20 UTC. POST /api/refresh returned 200 and advanced the timestamp to 02:47:22 UTC. The responses excluded both metadata identity values.
 - Windows Chrome refreshed the forwarded dashboard at 02:47:55 UTC. It displayed one binding, one application, the production version 12 ID, Unverified and no recorded changes. The production admin link pointed to the independent admin origin.
+
+### Production rotation on 2026-12-18
+
+The initial write returned 403 and was recorded as Rejected. Windows confirmed version 12 remained latest at 100% before starting a newly confirmed operation. The live baseline quote and local candidate quote against Mana Pool both passed. Cloudflare showed Individual Workers Editor on the single registered quote Worker during the retry.
+
+Black Vault returned 200 for review and apply. The exact-value proof and health probe passed. Windows matched the journal operation to the immediate successor's version tag and confirmed version 13 served 100%. A separate authenticated Sol Ring quote returned 200 with positive cost equal to subtotal plus shipping and no unfilled cards.
+
+Windows restored Metadata Read-only and Content Read-only on the quote Worker. The active admin deployment retained only the two read-only API secrets. Fresh production metadata and the Ubuntu1 browser refresh showed Verified for the binding and latest rotation, one assigned application and zero needing verification.
